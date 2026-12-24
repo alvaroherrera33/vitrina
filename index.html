@@ -17,7 +17,8 @@
 </head>
 <body>
 <svg hidden>
-  <symbol id="i-box" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M3 10h18M9 10v10M15 10v10"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h6M15 12h6"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.500 8.500a2.800 2.800 0 0 0-4-4L4 16Z"/><path d="m13.500 6.500 4 4"/></symbol>
   <symbol id="i-game" viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2l-1-2H9l-1 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><rect x="8" y="7" width="8" height="7" rx="1.5"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9Z"/><path d="M16 3.8A9 9 0 0 1 20.2 8H16Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
@@ -33,7 +34,7 @@
   <symbol id="i-shiny" viewBox="0 0 24 24"><path class="f" d="M10 3.5c.9 5 2.6 6.700 7.500 7.500-4.900.8-6.600 2.500-7.500 7.500-.9-5-2.600-6.700-7.500-7.500 4.900-.8 6.600-2.500 7.500-7.500Z"/><path class="f" d="M18.500 14.500c.4 2.100 1.100 2.800 3 3.200-1.900.4-2.600 1.100-3 3.200-.4-2.100-1.100-2.800-3-3.200 1.900-.4 2.600-1.100 3-3.200Z"/></symbol>
 </svg>
 
-<main id="cajas" class="view">
+<main id="pokedex" class="view">
   <header class="hero">
     <div><h1>Vitrina</h1><p id="total"></p></div>
     <div class="seg" id="mode" role="group" aria-label="Colección">
@@ -47,22 +48,25 @@
       <button id="openFilters" class="round" aria-label="Filtros"><svg><use href="#i-filter"/></svg><b hidden></b></button>
     </div>
     <div class="chips" id="status"></div>
+    <div class="chips" id="pickTools" hidden>
+      <button class="chip solid" id="pickBatches">Por tandas</button><button class="chip" id="pickAll"></button><button class="chip" id="pickInvert">Invertir</button><button class="chip" id="pickNone">Vaciar</button>
+    </div>
   </div>
   <div id="grid"></div>
 </main>
 <main id="juegos" class="view" hidden></main>
 <main id="progreso" class="view" hidden></main>
 
-<button id="mark" class="fab"><svg><use href="#i-check"/></svg>Marcar</button>
+<button id="edit" class="fab"><svg><use href="#i-edit"/></svg>Editar</button>
 <nav id="nav">
-  <button data-tab="cajas"><svg><use href="#i-box"/></svg>Cajas</button>
+  <button data-tab="pokedex"><svg><use href="#i-ball"/></svg>Pokédex</button>
   <button data-tab="juegos"><svg><use href="#i-game"/></svg>Juegos</button>
   <button data-tab="progreso"><svg><use href="#i-chart"/></svg>Progreso</button>
 </nav>
-<div id="marking" hidden>
-  <p><b id="markWhat"></b><span>Toca o desliza de lado</span></p>
-  <button id="undo" class="round" aria-label="Deshacer"><svg><use href="#i-undo"/></svg></button>
-  <button id="markDone" class="solid">Listo</button>
+<div id="editing" hidden>
+  <div><p><b id="pickCount" role="status"></b><span id="pickHint"></span></p>
+    <button id="undo" class="round" aria-label="Deshacer"><svg><use href="#i-undo"/></svg></button><button data-close>Salir</button></div>
+  <div><button data-apply="own">Lo tengo</button><button data-apply="shiny">Shiny</button><button data-apply="drop">Quitar</button></div>
 </div>
 
 <section id="ficha" hidden aria-modal="true" role="dialog">
@@ -70,6 +74,7 @@
     <canvas id="canvas" aria-label="Modelo 3D, arrastra para girarlo"></canvas>
     <img id="poster" alt="">
     <button class="round back" data-close aria-label="Volver"><svg><use href="#i-back"/></svg></button>
+    <div class="seg" id="as" role="group" aria-label="Cómo verlo"><button data-as="image">Imagen</button><button data-as="model">3D</button></div>
     <span id="stageNote"></span>
     <div class="side">
       <button id="look" class="round" aria-label="Ver en shiny"><svg><use href="#i-shiny"/></svg></button>
@@ -81,8 +86,7 @@
   <div id="info"></div>
   <footer>
     <button class="round" id="prev" aria-label="Anterior"><svg><use href="#i-back"/></svg></button>
-    <button id="have"><svg><use href="#i-check"/></svg><span></span></button>
-    <button id="haveShiny"><svg><use href="#i-shiny"/></svg><span></span></button>
+    <p id="state"><span id="have"><svg><use href="#i-check"/></svg><span></span></span><span id="haveShiny"><svg><use href="#i-shiny"/></svg><span></span></span></p>
     <button class="round" id="next" aria-label="Siguiente"><svg><use href="#i-next"/></svg></button>
   </footer>
 </section>

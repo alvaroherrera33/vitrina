@@ -14,6 +14,7 @@ const GROUPS = {
 };
 const STATUS = { all: 'Todos', have: 'Tengo', miss: 'Me faltan', here: 'En mis juegos' };
 const STATS = ['PS', 'Ataque', 'Defensa', 'At. Esp.', 'Def. Esp.', 'Velocidad'];
+const generation = n => `${n}.ª generación`;
 const icon = id => `<svg><use href="#i-${id}"/></svg>`;
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const num = n => String(n).padStart(4, '0');
@@ -78,39 +79,38 @@ const myGames = () => games.filter(g => have.games.has(g.id));
 const reachable = () => new Set(myGames().flatMap(g => [...g.keys]));
 
 // ---------- Rejilla ----------
-const ui = { tab: 'cajas', mode: 'own', section: 'species', status: 'all', region: 0, type: 0, game: '', q: '', games: 'all' };
+const ui = { tab: 'pokedex', mode: 'own', section: 'species', status: 'all', region: 0, type: 0, game: '', q: '', games: 'all' };
 let shown = [];
+const picked = new Set();
 const FOLDS = 'vitrina-plegadas';
 const folds = new Set(JSON.parse(localStorage.getItem(FOLDS) ?? '[]'));
+const inSection = () => (ui.section === 'species' ? species : forms).filter(e => !(ui.mode === 'shiny' && e.noShiny));
 const searching = () => Boolean(ui.q || ui.region || ui.type || ui.game);
 
 function matches() {
   const q = plain(ui.q.trim()), number = /^\d+$/.test(q) && String(+q);
   const mine = ui.status === 'here' && reachable(), game = gameById.get(ui.game);
-  return (ui.section === 'species' ? species : forms).filter(e => {
+  return inSection().filter(e => {
     const got = have[ui.mode].has(e.key);
     return (ui.status === 'all' || (ui.status === 'have' ? got : !got))
       && (!mine || mine.has(e.key)) && (!game || game.keys.has(e.key))
       && (!ui.region || e.gen === ui.region) && (!ui.type || e.types.includes(ui.type))
-      && !(ui.mode === 'shiny' && e.noShiny)
       && (!q || (number ? String(e.id).startsWith(number) : plain(`${e.name} ${e.form ? e.label : ''}`).includes(q)));
   });
 }
 
 const cell = e => `<button class="cell${stateClass(e)}" data-k="${e.key}" aria-label="${e.name}${e.form ? `, ${e.label}` : ''}">${picture(e.img, ui.mode === 'shiny')}<i>${num(e.id)}</i></button>`;
-const stateClass = e => (have[ui.mode].has(e.key) ? ' on' : '') + (ui.mode === 'own' && have.shiny.has(e.key) ? ' star' : '');
+const stateClass = e => (have[ui.mode].has(e.key) ? ' on' : '') + (ui.mode === 'own' && have.shiny.has(e.key) ? ' star' : '') + (picked.has(e.key) ? ' sel' : '');
 
 function renderGrid() {
   shown = matches();
   const bySection = Map.groupBy(shown, e => e.form ? e.group : e.gen);
-  const order = ui.section === 'species' ? REGIONS.map((name, i) => [i + 1, name]) : Object.entries(GROUPS);
+  const order = ui.section === 'species' ? REGIONS.map((name, i) => [i + 1, generation(i + 1), name]) : Object.entries(GROUPS);
   const visible = order.filter(([id]) => bySection.has(id));
-  $('#grid').innerHTML = (visible.length > 1 ? '<button id="foldAll"></button>' : '') + visible.map(([id, name]) => {
-    const list = bySection.get(id), boxes = Array.from({ length: Math.ceil(list.length / 30) }, (_, i) => list.slice(i * 30, i * 30 + 30));
-    const open = searching() || !folds.has(String(id));
-    return `<section class="region" data-region="${id}"><h2><button data-fold aria-expanded="${open}">${icon('next')}<b>${name}</b><span></span></button></h2><div ${open ? '' : 'hidden'}>${boxes.map((box, i) => `<section class="box" style="--rows:${Math.ceil(box.length / 5)}">
-      <header><b>${boxes.length > 1 ? `Caja ${i + 1}` : `${box.length} en total`}</b><span>${num(box[0].id)} a ${num(box.at(-1).id)}</span><em></em><button data-all>Toda</button></header>
-      <div>${box.map(cell).join('')}</div></section>`).join('')}</div></section>`;
+  $('#grid').innerHTML = (visible.length > 1 ? '<button id="foldAll"></button>' : '') + visible.map(([id, name, place]) => {
+    const list = bySection.get(id), open = searching() || !folds.has(String(id));
+    return `<section class="region" data-region="${id}"><h2><button data-fold aria-expanded="${open}">${icon('next')}<b>${name}${place ? `<small>${place}</small>` : ''}</b><span></span></button><button data-all></button></h2>
+      <div class="cells" style="--rows:${Math.ceil(list.length / 5)}" ${open ? '' : 'hidden'}>${list.map(cell).join('')}</div></section>`;
   }).join('') || `<div class="empty">${emptyText()}</div>`;
   renderCounts();
 }
@@ -130,23 +130,21 @@ function fold(regions, open) {
 
 function emptyText() {
   if (ui.status === 'here' && !have.games.size) return '<b>Aún no has marcado juegos</b><p>Marca los que tienes y aquí verás qué te falta y puedes conseguir en ellos.</p><button class="solid" data-go="juegos">Ir a Juegos</button>';
-  if (ui.status === 'have' && !ui.q) return '<b>Aún no hay nada por aquí</b><p>Pulsa Marcar y toca los que tengas.</p>';
+  if (ui.status === 'have' && !ui.q) return '<b>Aún no hay nada por aquí</b><p>Pulsa Editar para registrar los que tengas.</p>';
   return '<b>Ningún resultado</b><p>Prueba con otro nombre o quita filtros.</p><button class="solid" data-clear>Quitar filtros</button>';
 }
 
 function renderCounts() {
-  const all = (ui.section === 'species' ? species : forms).filter(e => !(ui.mode === 'shiny' && e.noShiny)), n = count(all, ui.mode);
+  const all = inSection(), n = count(all, ui.mode);
   $('#total').innerHTML = `<b>${n}</b> de ${all.length} ${ui.section === 'species' ? '' : 'formas '}${ui.mode === 'shiny' ? 'shiny' : ''}`;
   $('#totalBar').style.width = `${n / all.length * 100}%`;
-  for (const box of document.querySelectorAll('.box')) {
-    const cells = box.querySelectorAll('.cell').length, on = box.querySelectorAll('.cell.on').length;
-    box.querySelector('em').textContent = `${on}/${cells}`;
-    box.classList.toggle('full', on === cells);
-    box.querySelector('[data-all]').textContent = on === cells ? 'Quitar' : 'Toda';
-  }
   for (const el of document.querySelectorAll('.region')) {
-    el.querySelector('h2 span').textContent = `${el.querySelectorAll('.cell.on').length}/${el.querySelectorAll('.cell').length}`;
+    const total = el.querySelectorAll('.cell').length, on = el.querySelectorAll('.cell.on').length;
+    el.querySelector('h2 span').textContent = `${on}/${total}`;
+    el.classList.toggle('full', on === total);
+    el.querySelector('[data-all]').textContent = el.querySelectorAll('.cell.sel').length === total ? 'Ninguno' : 'Todos';
   }
+  if (editing) renderEdit();
   labelFoldAll();
 }
 
@@ -160,7 +158,7 @@ function renderTools() {
   $('meta[name=theme-color]').content = ui.mode === 'shiny' ? '#ebe6fb' : '#dff3ef';
   for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', b.dataset.mode === ui.mode);
   const active = [
-    ui.section === 'forms' && ['section', 'Formas'], ui.region && ['region', REGIONS[ui.region - 1]], ui.type && ['type', TYPES[ui.type][0]],
+    ui.section === 'forms' && ['section', 'Formas'], ui.region && ['region', generation(ui.region)], ui.type && ['type', TYPES[ui.type][0]],
     ui.game && ['game', gameById.get(ui.game).name],
   ].filter(Boolean);
   $('#status').innerHTML = active.map(([k, label]) => `<button class="chip token" data-drop="${k}">${label}${icon('x')}</button>`).join('')
@@ -174,88 +172,159 @@ const filter = change => { Object.assign(ui, change); refresh(); };
 const DEFAULTS = { section: 'species', status: 'all', region: 0, type: 0, game: '', q: '' };
 const clearFilters = (change = {}) => { $('#q').value = ''; filter({ ...DEFAULTS, ...change }); };
 
-// ---------- Marcar ----------
-let marking = false;
-function setMarking(on) {
-  marking = on;
-  document.body.classList.toggle('marking', on);
-  $('#marking').hidden = !on;
-  $('#markWhat').textContent = ui.mode === 'shiny' ? 'Marcando shiny' : 'Marcando los que tengo';
-  if (on) undoStack.length = 0;
-}
-function mark(keys, on) {
-  for (const k of keys) setMark(ui.mode, k, on);
-  save();
+// ---------- Modo edición ----------
+let editing = false;
+const buzz = () => navigator.vibrate?.(8);
+const keysOf = list => list.map(e => e.key);
+const allPicked = keys => keys.length > 0 && keys.every(k => picked.has(k));
+function pick(keys, on = true) {
+  for (const k of keys) picked[on ? 'add' : 'delete'](k);
   refreshCells();
 }
-function buzz() { navigator.vibrate?.(8); }
+const togglePick = keys => { pick(keys, !allPicked(keys)); buzz(); };
 
-const press = { timer: 0, paint: null, moved: false, x: 0, y: 0, cell: null };
+function openEdit() {
+  editing = true;
+  undoStack.length = 0;
+  document.body.classList.add('editing');
+  $('#editing').hidden = $('#pickTools').hidden = false;
+  openLayer(closeEdit, $('#editing'));
+  refreshCells();
+}
+function closeEdit() {
+  const pending = [...picked];
+  editing = false;
+  picked.clear();
+  document.body.classList.remove('editing');
+  $('#editing').hidden = $('#pickTools').hidden = true;
+  refreshCells();
+  if (pending.length) toast(`${pending.length} sin registrar`, 'Volver', () => { if (ui.tab !== 'pokedex') go('pokedex'); openEdit(); pick(pending); });
+}
+function renderEdit() {
+  const hiddenPicks = picked.size - shown.filter(e => picked.has(e.key)).length;
+  $('#pickCount').textContent = picked.size ? `${picked.size} seleccionados` : 'Nada seleccionado';
+  $('#pickHint').textContent = hiddenPicks ? `${hiddenPicks} no se ven con este filtro` : 'Toca o desliza de lado';
+  $('#pickAll').textContent = allPicked(keysOf(shown)) ? 'Ninguno' : `Todos (${shown.length})`;
+  $('[data-apply=drop]').textContent = ui.mode === 'shiny' ? 'Quitar shiny' : 'Quitar';
+  for (const b of document.querySelectorAll('[data-apply], #pickNone')) b.disabled = !picked.size;
+  $('#undo').disabled = !undoStack.length;
+}
+const afterChange = () => { save(); ui.status === 'all' ? refreshCells() : renderGrid(); };
+function applyPicks(action) {
+  const kind = action === 'drop' ? ui.mode : action, before = have[kind].size;
+  remember();
+  for (const k of picked) setMark(kind, k, action !== 'drop');
+  picked.clear();
+  afterChange();
+  buzz();
+  const changed = Math.abs(have[kind].size - before);
+  toast(`${changed} ${kind === 'shiny' ? 'shiny ' : ''}${action === 'drop' ? 'quitados' : 'añadidos'}`);
+}
+function undo() {
+  const before = undoStack.pop();
+  have.own = new Set(before.own);
+  have.shiny = new Set(before.shiny);
+  afterChange();
+  toast('Deshecho');
+}
+
+const BATCH = {
+  region: v => e => e.gen === +v,
+  group: v => e => data.groups[v].includes(e.id),
+  type: v => e => e.types.includes(+v),
+  game: v => e => gameById.get(v).keys.has(e.key),
+};
+const batchKeys = (kind, v) => keysOf(inSection().filter(BATCH[kind](v)));
+function openBatches() {
+  const chips = (kind, items) => `<div class="wrap">${items.map(([v, label, color]) => `<button class="chip" data-batch="${kind}" data-v="${v}" ${color ? `style="--c:${color}"` : ''}>${label}</button>`).join('')}</div>`;
+  openSheet(`<h2>Seleccionar por tandas</h2><p class="fine">Cada botón añade su tanda a la selección; tócalo otra vez para quitarla.</p>
+    <h3>Generación</h3>${chips('region', REGIONS.map((r, i) => [i + 1, `${i + 1}.ª ${r}`]))}
+    <h3>Grupo</h3>${chips('group', Object.keys(data.groups).map(g => [g, g]))}
+    <h3>Lista de números o nombres</h3><div class="list"><textarea id="listText" rows="2" placeholder="1-151, 155, Pikachu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Lista de números o nombres"></textarea><button class="solid" id="listAdd">Añadir</button></div><p class="fine" id="listNote" role="status"></p>
+    <h3>Tipo</h3>${chips('type', Object.entries(TYPES).map(([id, [name, color]]) => [id, name, color]))}
+    <h3>Sale en el juego</h3>${chips('game', games.map(g => [g.id, g.name, g.color]))}
+    <div class="actions"><button id="batchNone">Vaciar</button><button class="solid" data-close>Ver <span id="batchCount"></span></button></div>`);
+  renderBatches();
+}
+function renderBatches() {
+  for (const b of document.querySelectorAll('[data-batch]')) {
+    const keys = batchKeys(b.dataset.batch, b.dataset.v);
+    b.disabled = !keys.length;
+    b.setAttribute('aria-pressed', allPicked(keys));
+  }
+  $('#batchCount').textContent = `${picked.size} seleccionados`;
+}
+const nameKey = s => plain(s).replace(/[\s.'’-]/g, '');
+const idByName = new Map(species.map(s => [nameKey(s.name), s.id]));
+function readList(text) {
+  const ids = new Set(), unknown = [];
+  for (const part of text.split(/[,;\n]/).map(p => p.trim()).filter(Boolean)) {
+    const items = /^[\d\s–-]+$/.test(part) ? part.replace(/\s*[–-]\s*/g, '-').split(/\s+/) : [part];
+    for (const item of items) {
+      const [from, to = from] = /^\d+(-\d+)?$/.test(item) ? item.split('-').map(Number) : [idByName.get(nameKey(item))];
+      if (!species[from - 1] || !species[to - 1] || from > to) unknown.push(item);
+      else for (let id = from; id <= to; id++) ids.add(id);
+    }
+  }
+  return { ids, unknown };
+}
+function addList() {
+  const { ids, unknown } = readList($('#listText').value), keys = keysOf(inSection().filter(e => ids.has(e.id)));
+  pick(keys);
+  $('#listText').value = unknown.join(', ');
+  $('#listNote').textContent = `${keys.length} añadidos a la selección.${unknown.length ? ' No reconozco lo que queda en el cuadro.' : ''}`;
+}
+$('#sheet').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.batch) togglePick(batchKeys(b.dataset.batch, b.dataset.v));
+  else if (b?.id === 'listAdd') addList();
+  else if (b?.id === 'batchNone') pick([...picked], false);
+  else return;
+  renderBatches();
+});
+
+const press = { paint: null, moved: false, x: 0, y: 0, cell: null };
 const cellAt = (x, y) => document.elementFromPoint(x, y)?.closest('#grid .cell');
 const grid = $('#grid');
-grid.addEventListener('pointerdown', e => {
-  const target = e.target.closest('.cell');
-  Object.assign(press, { cell: target, paint: null, moved: false, x: e.clientX, y: e.clientY });
-  clearTimeout(press.timer);
-  if (target && !marking) press.timer = setTimeout(() => {
-    press.moved = true;
-    setMarking(true);
-    remember();
-    mark([target.dataset.k], !target.classList.contains('on'));
-    buzz();
-  }, 420);
-});
+grid.addEventListener('pointerdown', e => Object.assign(press, { cell: e.target.closest('.cell'), paint: null, moved: false, x: e.clientX, y: e.clientY }));
 grid.addEventListener('pointermove', e => {
-  if (!press.cell) return;
+  if (!press.cell || !editing) return;
   const dx = e.clientX - press.x, dy = e.clientY - press.y;
-  if (Math.hypot(dx, dy) > 9) clearTimeout(press.timer);
-  if (!marking || press.moved && press.paint === null) return;
   if (press.paint === null) {
     if (Math.abs(dx) < 10) return;
     press.moved = true;
-    press.paint = !press.cell.classList.contains('on');
+    press.paint = !picked.has(press.cell.dataset.k);
     grid.setPointerCapture(e.pointerId);
-    remember();
   }
   const steps = Math.ceil(Math.hypot(dx, dy) / 24), keys = new Set();
   for (let i = 0; i <= steps; i++) {
-    const c = cellAt(press.x + dx * i / steps, press.y + dy * i / steps);
-    if (c && c.classList.contains('on') !== press.paint) keys.add(c.dataset.k);
+    const k = cellAt(press.x + dx * i / steps, press.y + dy * i / steps)?.dataset.k;
+    if (k && picked.has(k) !== press.paint) keys.add(k);
   }
   Object.assign(press, { x: e.clientX, y: e.clientY });
-  if (keys.size) { mark(keys, press.paint); buzz(); }
+  if (keys.size) { pick(keys, press.paint); buzz(); }
 });
-for (const type of ['pointerup', 'pointercancel']) grid.addEventListener(type, () => { clearTimeout(press.timer); press.cell = null; });
+for (const type of ['pointerup', 'pointercancel']) grid.addEventListener(type, () => { press.cell = null; setTimeout(() => { press.moved = false; }); });
 grid.addEventListener('contextmenu', e => e.preventDefault());
 grid.addEventListener('click', e => {
-  if (press.moved) { press.moved = false; return; }
+  if (press.moved) return;
   const all = e.target.closest('[data-all]'), target = e.target.closest('.cell'), header = e.target.closest('[data-fold]');
   if (e.target.id === 'foldAll') fold(document.querySelectorAll('.region'), allFolded());
   else if (header) {
     const region = header.closest('.region');
     fold([region], header.ariaExpanded !== 'true');
     if (region.getBoundingClientRect().top < 0) region.scrollIntoView();
-  } else if (all) {
-    const cells = [...all.closest('.box').querySelectorAll('.cell')], on = cells.some(c => !c.classList.contains('on'));
-    remember();
-    mark(cells.map(c => c.dataset.k), on);
-    buzz();
-  } else if (target && marking) {
-    remember();
-    mark([target.dataset.k], !target.classList.contains('on'));
-    buzz();
-  } else if (target) openFicha(target.dataset.k, target.querySelector('img'));
+  } else if (all) togglePick([...all.closest('.region').querySelectorAll('.cell')].map(c => c.dataset.k));
+  else if (target && editing) togglePick([target.dataset.k]);
+  else if (target) openFicha(target.dataset.k, target.querySelector('img'));
 });
-$('#mark').onclick = () => setMarking(true);
-$('#markDone').onclick = () => setMarking(false);
-$('#undo').onclick = () => {
-  const before = undoStack.pop();
-  if (!before) return toast('Nada que deshacer');
-  have.own = new Set(before.own);
-  have.shiny = new Set(before.shiny);
-  save();
-  refreshCells();
-};
+$('#edit').onclick = openEdit;
+$('#undo').onclick = undo;
+$('#pickBatches').onclick = openBatches;
+$('#pickAll').onclick = () => togglePick(keysOf(shown));
+$('#pickInvert').onclick = () => { for (const { key } of shown) picked[picked.has(key) ? 'delete' : 'add'](key); refreshCells(); buzz(); };
+$('#pickNone').onclick = () => pick([...picked], false);
+$('#editing').addEventListener('click', e => { const action = e.target.closest('button')?.dataset.apply; if (action) applyPicks(action); });
 
 // ---------- Capas y botón Atrás ----------
 const layers = [];
@@ -285,7 +354,7 @@ function openFilters() {
   const sorted = [...myGames(), ...games.filter(g => !have.games.has(g.id))];
   openSheet(`<h2>Filtros</h2>
     <h3>Mostrar</h3><div class="wrap">${chip('section', 'species', 'Especies')}${chip('section', 'forms', 'Formas y variantes')}</div>
-    <h3>Región</h3><div class="wrap">${REGIONS.map((r, i) => chip('region', i + 1, r)).join('')}</div>
+    <h3>Generación</h3><div class="wrap">${REGIONS.map((r, i) => chip('region', i + 1, `${i + 1}.ª ${r}`)).join('')}</div>
     <h3>Tipo</h3><div class="wrap">${Object.entries(TYPES).map(([id, [name, color]]) => chip('type', id, name, `style="--c:${color}"`)).join('')}</div>
     <h3>Sale en el juego</h3><div class="wrap">${sorted.map(g => chip('game', g.id, g.name, `style="--c:${g.color}"`)).join('')}</div>
     <div class="actions"><button data-clear>Quitar todo</button><button class="solid" data-close>Ver <span id="found">${shown.length}</span></button></div>`);
@@ -308,7 +377,7 @@ $('#status').addEventListener('click', e => {
 });
 $('#mode').addEventListener('click', e => {
   const mode = e.target.closest('button')?.dataset.mode;
-  if (mode) { filter({ mode }); if (marking) setMarking(true); }
+  if (mode) filter({ mode });
 });
 let typing;
 $('#q').addEventListener('input', e => { clearTimeout(typing); typing = setTimeout(() => filter({ q: e.target.value }), 120); });
@@ -320,11 +389,11 @@ const scrolls = {};
 function go(tab) {
   scrolls[ui.tab] = scrollY;
   ui.tab = tab;
-  if (tab !== 'cajas') setMarking(false);
+  if (editing) history.back();
   for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== tab;
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-current', b.dataset.tab === tab);
   document.body.dataset.tab = tab;
-  ({ cajas: refresh, juegos: renderGames, progreso: renderProgress })[tab]();
+  ({ pokedex: refresh, juegos: renderGames, progreso: renderProgress })[tab]();
   scrollTo(0, scrolls[tab] ?? 0);
 }
 $('#nav').addEventListener('click', e => {
@@ -333,7 +402,7 @@ $('#nav').addEventListener('click', e => {
   else if (tab) go(tab);
 });
 document.addEventListener('click', e => { const to = e.target.closest('[data-go]')?.dataset.go; if (to) go(to); });
-function showInGrid(change) { clearFilters(change); scrolls.cajas = 0; go('cajas'); }
+function showInGrid(change) { clearFilters(change); scrolls.pokedex = 0; go('pokedex'); }
 
 // ---------- Juegos ----------
 const onlySpecies = g => species.filter(s => g.keys.has(s.key));
@@ -343,7 +412,7 @@ function renderGames() {
   $('#juegos').innerHTML = `<header class="hero"><div><h1>Juegos</h1><p><b>${have.games.size}</b> de ${games.length}, con expansiones</p></div>
     <div class="bar big"><i style="width:${have.games.size / games.length * 100}%"></i></div></header>
     <div class="tools"><div class="chips">${['all', 'have', 'miss'].map(k => `<button class="chip" data-games="${k}" aria-pressed="${ui.games === k}">${STATUS[k]}</button>`).join('')}</div></div>
-    ${[...byGen].map(([gen, items]) => `<h2>${gen ? `${gen}.ª generación` : 'En el móvil'}</h2><div class="shelf">${items.map(gameCard).join('')}</div>`).join('') || '<div class="empty"><b>Aún no hay juegos aquí</b><p>Toca el círculo de los que tengas.</p></div>'}`;
+    ${[...byGen].map(([gen, items]) => `<h2>${gen ? generation(gen) : 'En el móvil'}</h2><div class="shelf">${items.map(gameCard).join('')}</div>`).join('') || '<div class="empty"><b>Aún no hay juegos aquí</b><p>Toca el círculo de los que tengas.</p></div>'}`;
 }
 const gameCard = g => {
   const list = onlySpecies(g), n = count(list, 'own'), on = have.games.has(g.id);
@@ -396,7 +465,7 @@ function renderProgress() {
     <button class="card reach" data-here>${have.games.size
       ? `<b>${next}</b><span>te faltan y puedes conseguirlos en ${have.games.size === 1 ? 'tu juego' : `tus ${have.games.size} juegos`}</span>`
       : '<b>?</b><span>Marca tus juegos para ver qué puedes conseguir ya</span>'}${icon('next')}</button>
-    <h2>Regiones</h2><div class="card">${REGIONS.map((r, i) => line(r, species.filter(s => s.gen === i + 1), `data-region="${i + 1}"`)).join('')}</div>
+    <h2>Generaciones</h2><div class="card">${REGIONS.map((r, i) => line(`${i + 1}.ª ${r}`, species.filter(s => s.gen === i + 1), `data-region="${i + 1}"`)).join('')}</div>
     <h2>Formas y variantes</h2><div class="card">${Object.entries(GROUPS).map(([g, name]) => line(name, forms.filter(f => f.group === g), 'data-forms')).join('')}</div>
     <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p>
       <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}</p>
@@ -497,6 +566,8 @@ $('#file').addEventListener('change', async ({ target }) => {
 const ficha = $('#ficha'), canvas = $('#canvas'), poster = $('#poster');
 const view = { key: '', variant: null, shiny: false, list: [], token: 0 };
 let viewer;
+const LOOK = 'vitrina-vista';
+let look = localStorage.getItem(LOOK) ?? 'model';
 
 const variantsOf = s => [
   { ...s, label: s.label || 'Normal' }, ...(formsOf.get(s.id) ?? []),
@@ -505,7 +576,7 @@ const variantsOf = s => [
 
 function openFicha(key, from) {
   const wasOpen = !ficha.hidden;
-  if (!wasOpen) view.list = shown.some(e => e.key === key) && ui.tab === 'cajas' ? shown.map(e => e.key) : species.map(s => s.key);
+  if (!wasOpen) view.list = shown.some(e => e.key === key) && ui.tab === 'pokedex' ? shown.map(e => e.key) : species.map(s => s.key);
   const swap = () => {
     if (from) from.style.viewTransitionName = '';
     ficha.hidden = false;
@@ -525,7 +596,7 @@ function closeFicha() {
   ficha.classList.add('out');
   setTimeout(() => { ficha.hidden = true; ficha.classList.remove('out'); }, 180);
   document.body.classList.remove('locked');
-  if (ui.tab === 'cajas') refreshCells(); else go(ui.tab);
+  if (ui.tab === 'pokedex') refreshCells(); else go(ui.tab);
 }
 
 function renderFicha(key, shiny = view.shiny) {
@@ -596,10 +667,11 @@ function renderWhere() {
 
 function renderMarks() {
   const { key, noShiny } = view.variant;
-  for (const [id, kind, yes, no] of [['#have', 'own', 'Lo tengo', 'Me falta'], ['#haveShiny', 'shiny', 'Shiny', 'Shiny']]) {
-    const on = key !== null && have[kind].has(key);
-    $(id).setAttribute('aria-pressed', on);
-    $(id).disabled = key === null || kind === 'shiny' && Boolean(noShiny);
+  $('#state').hidden = key === null;
+  for (const [id, kind, yes, no] of [['#have', 'own', 'Lo tengo', 'Me falta'], ['#haveShiny', 'shiny', 'Tengo el shiny', 'Sin shiny']]) {
+    const on = have[kind].has(key);
+    $(id).classList.toggle('on', on);
+    $(id).hidden = kind === 'shiny' && Boolean(noShiny);
     $(`${id} span`).textContent = on ? yes : no;
   }
 }
@@ -611,7 +683,10 @@ async function loadStage() {
   viewer?.clear();
   $('#act').hidden = $('#size').hidden = true;
   note.className = '';
-  if (!v.model) { note.textContent = 'Imagen: aún no hay modelo 3D'; return; }
+  for (const b of document.querySelectorAll('#as button')) b.setAttribute('aria-pressed', b.dataset.as === (v.model ? look : 'image'));
+  $('#as [data-as=model]').disabled = !v.model;
+  if (!v.model) { note.textContent = 'Aún no hay modelo 3D'; return; }
+  if (look === 'image') { note.textContent = ''; return; }
   note.textContent = 'Cargando 3D';
   note.className = 'busy';
   try {
@@ -633,19 +708,13 @@ async function loadStage() {
   }
 }
 
-const toggleHere = kind => {
-  const { key } = view.variant;
-  setMark(kind, key, !have[kind].has(key));
-  save();
-  buzz();
-  renderMarks();
-  for (const el of document.querySelectorAll('.variants button')) {
-    const { key: k } = variantsOf(species[view.variant.id - 1])[el.dataset.variant];
-    el.classList.toggle('on', k !== null && have.own.has(k));
-  }
-};
-$('#have').onclick = () => toggleHere('own');
-$('#haveShiny').onclick = () => toggleHere('shiny');
+$('#as').addEventListener('click', e => {
+  const as = e.target.closest('button')?.dataset.as;
+  if (!as || as === look) return;
+  look = as;
+  localStorage.setItem(LOOK, as);
+  loadStage();
+});
 $('#look').onclick = () => showVariant(view.index, !view.shiny);
 $('#act').onclick = () => viewer.play();
 const noteSize = () => { $('#stageNote').textContent = viewer.comparing ? `${metres(view.height)}, junto a una persona de 1,7 m` : ''; };
@@ -682,7 +751,7 @@ $('#info').addEventListener('click', e => {
 
 // ---------- Arranque ----------
 history.replaceState({ depth: 0 }, '');
-go('cajas');
+go('pokedex');
 navigator.storage?.persist?.();
 (window.requestIdleCallback ?? setTimeout)(() => loadTexts().catch(() => {}));
 
