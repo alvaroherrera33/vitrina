@@ -213,8 +213,14 @@ for s in species:
     own = {pid: measures(str(pid)) for pid, sid in variants.items() if sid == int(s['id']) and str(pid) in pokemon and measures(str(pid)) != measures(p)}
     text.append([flavor[s['id']][1], genera[s['id']], *measures(p), stats[p][:6], *([own] if own else [])])
 
+flagged = lambda flag: [int(s['id']) for s in species if s[flag] == '1']
+groups = {
+    'Iniciales': [first + i for first in (1, 152, 252, 387, 495, 650, 722, 810, 906) for i in range(9)],
+    'Legendarios': flagged('is_legendary'), 'Singulares': flagged('is_mythical'), 'Bebés': flagged('is_baby'),
+}
+
 games = obtainable(rows, species, pokemon, forms)
 dump = lambda name, data: (ROOT / 'data' / name).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
-dump('dex.json', {'dex': dex, 'forms': forms, 'views': views, 'evo': evolution, 'games': games})
+dump('dex.json', {'dex': dex, 'forms': forms, 'views': views, 'evo': evolution, 'games': games, 'groups': groups})
 dump('text.json', text)
 print(len(dex), 'especies,', len(forms), 'formas,', sum(map(len, views.values())), 'vistas,', len(games), 'juegos')
