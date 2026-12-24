@@ -6,6 +6,7 @@ const fail = message => { throw Object.assign(new Error(message), { final: true 
 async function get(name, key, onChunk) {
   const response = await fetch(REPO + name, { cache: 'no-store', headers: { accept: 'application/vnd.github.raw+json', authorization: `Bearer ${key}` } });
   if (response.status === 401) fail('GitHub no reconoce esa clave: puede estar mal copiada o caducada');
+  if (response.status === 403) fail('GitHub ha denegado el acceso: revisa el permiso de la clave o espera un rato y prueba otra vez');
   if (response.status === 404) fail('Esa clave no da acceso al repositorio vitrina-datos');
   if (!response.ok) throw new Error(`GitHub ha respondido ${response.status}`);
   const chunks = [];

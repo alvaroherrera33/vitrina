@@ -209,6 +209,13 @@ body:not([data-tab=pokedex]) .fab, .editing .fab { transform: translateY(160px);
 #state #have.on { background: #0c8579; color: #fff; }
 #state #haveShiny.on { background: #7a5bd6; color: #fff; }
 #ficha footer .round { width: 54px; height: 54px; }
+@media (max-width: 440px) {
+  #state { gap: 6px; }
+  #state > span { padding: 0 7px; gap: 4px; font-size: 14px; }
+  #state svg { width: 16px; height: 16px; }
+  #ficha footer { gap: 4px; }
+  #ficha footer .round { width: 48px; height: 48px; }
+}
 
 #sheet { position: fixed; z-index: 30; inset: 0; }
 .veil { position: absolute; inset: 0; background: #17323a66; animation: fade .2s; }

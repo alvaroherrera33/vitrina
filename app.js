@@ -17,6 +17,7 @@ const STATS = ['PS', 'Ataque', 'Defensa', 'At. Esp.', 'Def. Esp.', 'Velocidad'];
 const generation = n => `${n}.ª generación`;
 const icon = id => `<svg><use href="#i-${id}"/></svg>`;
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const nameKey = s => plain(s).replace(/[\s.'’-]/g, '');
 const num = n => String(n).padStart(4, '0');
 function thumb(img, shiny, width = 210) {
   const file = `${shiny ? 'shiny/' : ''}${img}.png`;
@@ -71,8 +72,10 @@ function setMark(kind, key, on) {
   const { form, id, noShiny } = entries.get(key);
   if (kind === 'shiny' && noShiny) return;
   if (!on) {
-    have[kind].delete(key);
-    if (kind === 'own') have.shiny.delete(key);
+    for (const k of form ? [key] : [key, ...keysOf(formsOf.get(id) ?? [])]) {
+      have[kind].delete(k);
+      have.shiny.delete(k);
+    }
     return;
   }
   for (const k of form ? [key, String(id)] : [key]) {
@@ -96,14 +99,14 @@ const inSection = () => (ui.section === 'species' ? species : forms).filter(e =>
 const searching = () => Boolean(ui.q || ui.region || ui.type || ui.game);
 
 function matches() {
-  const q = plain(ui.q.trim()), number = /^\d+$/.test(q) && String(+q);
+  const q = nameKey(ui.q), number = /^\d+$/.test(q) && String(+q);
   const mine = ui.status === 'here' && reachable(), game = gameById.get(ui.game);
   return inSection().filter(e => {
     const got = have[ui.mode].has(e.key);
     return (ui.status === 'all' || (ui.status === 'have' ? got : !got))
       && (!mine || mine.has(e.key)) && (!game || game.keys.has(e.key))
       && (!ui.region || e.gen === ui.region) && (!ui.type || e.types.includes(ui.type))
-      && (!q || (number ? String(e.id).startsWith(number) : plain(`${e.name} ${e.form ? e.label : ''}`).includes(q)));
+      && (!q || (number ? String(e.id).startsWith(number) : nameKey(`${e.name} ${e.form ? e.label : ''}`).includes(q)));
   });
 }
 
@@ -262,7 +265,6 @@ function renderBatches() {
   }
   $('#batchCount').textContent = `${picked.size} seleccionados`;
 }
-const nameKey = s => plain(s).replace(/[\s.'’-]/g, '');
 const idByName = new Map(species.map(s => [nameKey(s.name), s.id]));
 function readList(text) {
   const ids = new Set(), unknown = [];
@@ -490,8 +492,8 @@ function renderProgress() {
 $('#progreso').addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.region) showInGrid({ region: +b.dataset.region });
-  else if ('forms' in b.dataset) showInGrid({ section: 'forms' });
+  if (b.dataset.region) { ui.mode = 'own'; showInGrid({ region: +b.dataset.region }); }
+  else if ('forms' in b.dataset) { ui.mode = 'own'; showInGrid({ section: 'forms' }); }
   else if (b.dataset.ring) { ui.mode = b.dataset.ring; showInGrid({ status: 'have' }); }
   else if ('here' in b.dataset) have.games.size ? (ui.mode = 'own', showInGrid({ status: 'here' })) : go('juegos');
   else if (b.id === 'choosepack') $('#packfile').click();
@@ -576,7 +578,7 @@ function downloadPack() {
 $('#progreso').addEventListener('submit', e => { e.preventDefault(); downloadPack(); });
 
 async function exportBackup() {
-  const name = `vitrina-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `vitrina-${new Date().toLocaleDateString('sv')}.json`;
   const file = new File([JSON.stringify({ app: 'vitrina', v: 1, ...Object.fromEntries(KINDS.map(k => [k, [...have[k]]])) })], name, { type: 'application/json' });
   const url = URL.createObjectURL(file);
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
@@ -657,6 +659,7 @@ function renderFicha(key, shiny = view.shiny) {
     $('#flavor').textContent = flavor;
     renderBody(t);
     $('#facts').innerHTML = t.facts[s.id - 1].map(f => `<li>${f}</li>`).join('');
+    $('#facts').previousElementSibling.hidden = !t.facts[s.id - 1].length;
     $('#stats').innerHTML = stats.map((n, i) => `<div><span>${STATS[i]}</span><b>${n}</b><span class="bar"><i style="width:${Math.min(100, n / 1.8)}%"></i></span></div>`).join('');
   }).catch(() => { $('#flavor').textContent = 'Sin conexión: no se ha podido cargar la descripción.'; });
   const at = view.list.indexOf(key);

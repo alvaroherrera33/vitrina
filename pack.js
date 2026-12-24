@@ -72,6 +72,8 @@ export async function install(file, onProgress) {
   let done = 0;
   const count = new TransformStream({ transform(chunk, out) { onProgress(done += chunk.length, file.size); out.enqueue(chunk); } });
   await file.stream().pipeThrough(count).pipeTo(writable);
+  // Con el paquete entero, una descarga a medias solo ocupa espacio.
+  for await (const name of folder.keys()) if (name.endsWith('.part')) await folder.removeEntry(name);
 }
 
 /** Tamaño del paquete instalado, o 0. */
