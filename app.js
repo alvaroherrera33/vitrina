@@ -21,6 +21,10 @@ function thumb(img, shiny, width = 210) {
   const file = `${shiny ? 'shiny/' : ''}${img}.png`;
   return `https://wsrv.nl/?url=${CDN}${file}&w=${width}&output=webp&q=90&default=${encodeURIComponent(RAW + file)}`;
 }
+const cover = g => {
+  const url = encodeURIComponent(g.cover);
+  return `https://wsrv.nl/?url=${url}&w=360&output=webp&q=88&default=${url}`;
+};
 const picture = (img, shiny, width) => `<img src="${thumb(img, shiny, width)}" loading="lazy" decoding="async" alt="" draggable="false">`;
 
 // Si el reductor de imágenes falla, se usa el original.
@@ -36,8 +40,8 @@ const forms = data.forms.map(([key, id, label, group, img, model, types, noShiny
   ({ key, id, name: species[id - 1].name, label, group, img, model, types, noShiny, gen: species[id - 1].gen, form: true }));
 const entries = new Map([...species, ...forms].map(e => [e.key, e]));
 const formsOf = Map.groupBy(forms, f => f.id);
-const games = data.games.map(([id, name, gen, console, color, of, mascot, dex, extra]) =>
-  ({ id, name, gen, console, color: `#${color}`, of, mascot, keys: new Set([...dex.map(String), ...extra.map(i => forms[i].key)]) }));
+const games = data.games.map(([id, name, gen, console, color, of, cover, dex, extra]) =>
+  ({ id, name, gen, console, color: `#${color}`, of, cover, keys: new Set([...dex.map(String), ...extra.map(i => forms[i].key)]) }));
 const gameById = new Map(games.map(g => [g.id, g]));
 const children = Map.groupBy(Object.entries(data.evo), ([, [from]]) => from);
 let texts;
@@ -74,6 +78,9 @@ const reachable = () => new Set(myGames().flatMap(g => [...g.keys]));
 // ---------- Rejilla ----------
 const ui = { tab: 'cajas', mode: 'own', section: 'species', status: 'all', region: 0, type: 0, game: '', q: '', games: 'all' };
 let shown = [];
+const FOLDS = 'vitrina-plegadas';
+const folds = new Set(JSON.parse(localStorage.getItem(FOLDS) ?? '[]'));
+const searching = () => Boolean(ui.q || ui.region || ui.type || ui.game);
 
 function matches() {
   const q = plain(ui.q.trim()), number = /^\d+$/.test(q) && String(+q);
@@ -95,13 +102,28 @@ function renderGrid() {
   shown = matches();
   const bySection = Map.groupBy(shown, e => e.form ? e.group : e.gen);
   const order = ui.section === 'species' ? REGIONS.map((name, i) => [i + 1, name]) : Object.entries(GROUPS);
-  $('#grid').innerHTML = order.filter(([id]) => bySection.has(id)).map(([id, name]) => {
+  const visible = order.filter(([id]) => bySection.has(id));
+  $('#grid').innerHTML = (visible.length > 1 ? '<button id="foldAll"></button>' : '') + visible.map(([id, name]) => {
     const list = bySection.get(id), boxes = Array.from({ length: Math.ceil(list.length / 30) }, (_, i) => list.slice(i * 30, i * 30 + 30));
-    return `<h2>${name}</h2>` + boxes.map((box, i) => `<section class="box" style="--rows:${Math.ceil(box.length / 5)}">
+    const open = searching() || !folds.has(String(id));
+    return `<section class="region" data-region="${id}"><h2><button data-fold aria-expanded="${open}">${icon('next')}<b>${name}</b><span></span></button></h2><div ${open ? '' : 'hidden'}>${boxes.map((box, i) => `<section class="box" style="--rows:${Math.ceil(box.length / 5)}">
       <header><b>${boxes.length > 1 ? `Caja ${i + 1}` : `${box.length} en total`}</b><span>${num(box[0].id)} a ${num(box.at(-1).id)}</span><em></em><button data-all>Toda</button></header>
-      <div>${box.map(cell).join('')}</div></section>`).join('');
+      <div>${box.map(cell).join('')}</div></section>`).join('')}</div></section>`;
   }).join('') || `<div class="empty">${emptyText()}</div>`;
   renderCounts();
+}
+
+const allFolded = () => !$('#grid [data-fold][aria-expanded=true]');
+const labelFoldAll = () => { if ($('#foldAll')) $('#foldAll').textContent = allFolded() ? 'Desplegar todo' : 'Plegar todo'; };
+// Con búsqueda o filtros todo sale desplegado y plegar no se recuerda.
+function fold(regions, open) {
+  for (const el of regions) {
+    el.querySelector('[data-fold]').setAttribute('aria-expanded', open);
+    el.lastElementChild.hidden = !open;
+    if (!searching()) folds[open ? 'delete' : 'add'](el.dataset.region);
+  }
+  localStorage.setItem(FOLDS, JSON.stringify([...folds]));
+  labelFoldAll();
 }
 
 function emptyText() {
@@ -120,6 +142,10 @@ function renderCounts() {
     box.classList.toggle('full', on === cells);
     box.querySelector('[data-all]').textContent = on === cells ? 'Quitar' : 'Toda';
   }
+  for (const el of document.querySelectorAll('.region')) {
+    el.querySelector('h2 span').textContent = `${el.querySelectorAll('.cell.on').length}/${el.querySelectorAll('.cell').length}`;
+  }
+  labelFoldAll();
 }
 
 function refreshCells() {
@@ -201,8 +227,13 @@ for (const type of ['pointerup', 'pointercancel']) grid.addEventListener(type, (
 grid.addEventListener('contextmenu', e => e.preventDefault());
 grid.addEventListener('click', e => {
   if (press.moved) { press.moved = false; return; }
-  const all = e.target.closest('[data-all]'), target = e.target.closest('.cell');
-  if (all) {
+  const all = e.target.closest('[data-all]'), target = e.target.closest('.cell'), header = e.target.closest('[data-fold]');
+  if (e.target.id === 'foldAll') fold(document.querySelectorAll('.region'), allFolded());
+  else if (header) {
+    const region = header.closest('.region');
+    fold([region], header.ariaExpanded !== 'true');
+    if (region.getBoundingClientRect().top < 0) region.scrollIntoView();
+  } else if (all) {
     const cells = [...all.closest('.box').querySelectorAll('.cell')], on = cells.some(c => !c.classList.contains('on'));
     remember();
     mark(cells.map(c => c.dataset.k), on);
@@ -315,7 +346,7 @@ function renderGames() {
 const gameCard = g => {
   const list = onlySpecies(g), n = count(list, 'own'), on = have.games.has(g.id);
   return `<article class="game${on ? ' on' : ''}" style="--c:${g.color}" data-game="${g.id}">
-    ${picture(g.mascot, false, 240)}<button class="tick" aria-pressed="${on}" aria-label="Tengo ${g.name}">${icon('check')}</button>
+    <img src="${cover(g)}" loading="lazy" decoding="async" alt="" draggable="false"><button class="tick" aria-pressed="${on}" aria-label="Tengo ${g.name}">${icon('check')}</button>
     <div><small>${g.of ? 'Expansión' : g.console}</small><b>${g.name}</b><span class="bar"><i style="width:${n / list.length * 100}%"></i></span><small>${n} de ${list.length}</small></div></article>`;
 };
 function toggleGame(id) {
@@ -331,7 +362,7 @@ $('#juegos').addEventListener('click', e => {
 });
 function openGame(id) {
   const g = gameById.get(id), list = onlySpecies(g), missing = list.filter(s => !have.own.has(s.key)), on = have.games.has(id);
-  openSheet(`<div class="gamehead" style="--c:${g.color}">${picture(g.mascot, false, 360)}<small>${g.of ? `Expansión, ${g.console}` : g.console}</small><h2>${g.name}</h2></div>
+  openSheet(`<div class="gamehead" style="--c:${g.color}"><img src="${cover(g)}" alt=""><small>${g.of ? `Expansión, ${g.console}` : g.console}</small><h2>${g.name}</h2></div>
     <button class="owned${on ? ' on' : ''}" data-own="${id}">${icon('check')}${on ? 'Lo tengo' : 'No lo tengo'}</button>
     <p class="lead">${missing.length ? `Te faltan <b>${missing.length}</b> de los ${list.length} que se consiguen aquí.` : `Tienes los ${list.length} que se consiguen aquí.`}</p>
     <div class="strip">${missing.slice(0, 24).map(s => `<button data-open="${s.key}" aria-label="${s.name}">${picture(s.img)}</button>`).join('')}</div>
@@ -367,9 +398,11 @@ function renderProgress() {
     <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p>
       <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}</p>
       <div class="actions"><button id="import">Recuperar</button><button class="solid" id="export">Guardar copia</button></div></div>
+    <h2>Sin conexión</h2><div class="card pad"><p>Guarda en el móvil las imágenes y los modelos: se ven sin red y los conservas aunque desaparezcan de internet.</p><div id="download"></div></div>
     ${installPrompt ? '<button class="solid wide" id="install">Instalar en el móvil</button>' : ''}
     <p class="fine about">Vitrina es un proyecto personal no oficial, sin relación con Nintendo, Game Freak, Creatures ni The Pokémon Company, dueños de los personajes, imágenes y modelos.
-      Datos e imágenes: PokéAPI. Modelos 3D: archivo de Lilothestitch16 en GitHub. Reducción de imágenes: wsrv.nl.</p>`;
+      Datos e imágenes: PokéAPI. Modelos 3D: archivo de Lilothestitch16 en GitHub. Portadas: libretro-thumbnails y GameTDB. Reducción de imágenes: wsrv.nl.</p>`;
+  renderDownload();
 }
 $('#progreso').addEventListener('click', async e => {
   const b = e.target.closest('button');
@@ -378,10 +411,53 @@ $('#progreso').addEventListener('click', async e => {
   else if ('forms' in b.dataset) showInGrid({ section: 'forms' });
   else if (b.dataset.ring) { ui.mode = b.dataset.ring; showInGrid({ status: 'have' }); }
   else if ('here' in b.dataset) have.games.size ? (ui.mode = 'own', showInGrid({ status: 'here' })) : go('juegos');
+  else if (b.dataset.save) startDownload(b.dataset.save === 'all');
+  else if (b.id === 'pause') job.control.abort();
   else if (b.id === 'export') exportBackup();
   else if (b.id === 'import') $('#file').click();
   else if (b.id === 'install') { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; renderProgress(); }
 });
+
+// ---------- Descarga completa ----------
+let job;
+const amount = bytes => (bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toLocaleString('es', { maximumFractionDigits: 1 })} GB`);
+async function renderDownload() {
+  const box = $('#download');
+  if (!box) return;
+  if (job) {
+    const { done, total } = job;
+    box.innerHTML = `<p class="fine">${total ? `${done.toLocaleString('es')} de ${total.toLocaleString('es')} archivos. Deja la app abierta.` : 'Mirando qué falta'}</p>
+      <span class="bar big"><i style="width:${total ? done / total * 100 : 0}%"></i></span><div class="actions"><button id="pause">Pausar</button></div>`;
+    return;
+  }
+  box.innerHTML = `<p class="fine"></p><div class="actions"><button data-save="images">Imágenes<small>90 MB</small></button><button class="solid" data-save="all">Todo con 3D<small>1,1 GB</small></button></div>`;
+  const { usage = 0 } = await navigator.storage?.estimate?.() ?? {};
+  if (box.firstChild?.className === 'fine' && !job) box.firstChild.textContent = `Ahora ocupa ${amount(usage)}. Si lo dejas a medias, sigue donde iba.`;
+}
+async function startDownload(withModels) {
+  if (!navigator.serviceWorker?.controller) return toast('Cierra la app y vuelve a abrirla para descargar');
+  const everything = [...entries.values(), ...species.flatMap(variantsOf)];
+  const images = new Set(games.map(cover));
+  for (const { img, noShiny } of everything) for (const shiny of noShiny ? [false] : [false, true]) for (const width of [210, 512]) images.add(thumb(img, shiny, width));
+  const models = new Map(everything.filter(e => e.model).map(e => [`${num(e.id)}_${e.model}`, e.gen]));
+  const control = new AbortController();
+  job = { control, done: 0, total: 0 };
+  renderDownload();
+  const awake = await navigator.wakeLock?.request('screen').catch(() => null);
+  let painted = 0, text;
+  try {
+    const { download } = await import('./offline.js');
+    const left = await download([...images], withModels ? [...models].map(([key, gen]) => [gen, key]) : [], control.signal, (done, total) => {
+      Object.assign(job, { done, total });
+      if (performance.now() - painted > 300) { painted = performance.now(); renderDownload(); }
+    });
+    text = control.signal.aborted ? 'Descarga en pausa' : left ? `Faltan ${left} archivos: vuelve a intentarlo` : 'Todo guardado en el móvil';
+  } catch (e) { text = e.message; }
+  job = null;
+  awake?.release();
+  renderDownload();
+  toast(text);
+}
 
 async function exportBackup() {
   const name = `vitrina-${new Date().toISOString().slice(0, 10)}.json`;
@@ -452,7 +528,7 @@ function renderFicha(key, shiny = view.shiny) {
   const e = entries.get(key), s = species[e.id - 1];
   view.key = key;
   $('#info').innerHTML = `<div class="name"><div><small>${num(s.id)}</small><h1>${s.name}</h1><p id="genus"></p></div><div id="types"></div></div>
-    <div class="variants">${variantsOf(s).length > 1 ? variantsOf(s).map((v, i) => `<button data-variant="${i}">${picture(v.img, shiny, 120)}<span>${v.label}</span></button>`).join('') : ''}</div>
+    <div class="variants">${variantsOf(s).length > 1 ? variantsOf(s).map((v, i) => `<button data-variant="${i}">${picture(v.img, shiny)}<span>${v.label}</span></button>`).join('') : ''}</div>
     <p id="flavor"></p><dl id="body"></dl>${evolutionLine(s)}<h2>Dónde conseguirlo</h2><div class="where" id="where"></div><h2>Estadísticas base</h2><div id="stats"></div>`;
   ficha.scrollTop = 0;
   $('#info .variants').hidden = variantsOf(s).length < 2;
@@ -474,7 +550,7 @@ function evolutionLine(s) {
   let root = s.id;
   while (data.evo[root]) root = data.evo[root][0];
   if (!children.has(root)) return '';
-  const mon = id => `<button data-open="${id}" class="${id === s.id ? 'me' : ''}${have.own.has(String(id)) ? ' on' : ''}">${picture(id, false, 120)}<span>${species[id - 1].name}</span></button>`;
+  const mon = id => `<button data-open="${id}" class="${id === s.id ? 'me' : ''}${have.own.has(String(id)) ? ' on' : ''}">${picture(id)}<span>${species[id - 1].name}</span></button>`;
   const branch = (id, list = children.get(id)) => list.map(([to, [, how]]) => `<div class="evo">${mon(+to)}<p>${how}</p></div>${children.has(+to) ? `<div class="${list.length > 1 ? 'deeper' : ''}">${branch(+to)}</div>` : ''}`).join('');
   return `<h2>Evoluciones</h2><div class="tree"><div class="evo">${mon(root)}</div>${branch(root)}</div>`;
 }

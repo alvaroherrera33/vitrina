@@ -1,9 +1,8 @@
-const VERSION = '8d766dcd91';
+const VERSION = '1643081a3d';
 const SHELL = `vitrina-${VERSION}`;
 const MEDIA = 'vitrina-media';
-const MAX_MEDIA = 9000;
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'viewer.js', 'vendor/three.js', 'fonts/nunito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+  './', 'index.html', 'style.css', 'app.js', 'viewer.js', 'offline.js', 'vendor/three.js', 'fonts/nunito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'data/dex.json', 'data/text.json', ...Array.from({ length: 9 }, (_, i) => `data/m${i + 1}.json`),
 ];
 const HOSTS = ['wsrv.nl', 'cdn.jsdelivr.net', 'raw.githubusercontent.com'];
@@ -15,20 +14,25 @@ addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 addEventListener('message', e => { if (e.data === 'update') skipWaiting(); });
 
-let writes = 0;
-async function trim(cache) {
-  const keys = await cache.keys();
-  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_MEDIA)).map(k => cache.delete(k)));
+// Los modelos y animaciones ocupan una séptima parte comprimidos.
+async function store(cache, url, response) {
+  const zip = new URL(url).hostname !== 'wsrv.nl';
+  await cache.put(url, zip ? new Response(response.body.pipeThrough(new CompressionStream('gzip')), {
+    headers: { 'content-type': response.headers.get('content-type') ?? '', 'x-gzip': '1' },
+  }) : response);
 }
+const unpack = hit => hit.headers.has('x-gzip')
+  ? new Response(hit.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': hit.headers.get('content-type') } }) : hit;
 
+// Con la cabecera x-save solo se guarda: la descarga completa espera a que esté escrito y no recibe el contenido.
 async function media(request) {
-  const cache = await caches.open(MEDIA), hit = await cache.match(request.url);
-  if (hit) return hit;
+  const saving = request.headers.has('x-save'), cache = await caches.open(MEDIA), hit = await cache.match(request.url);
+  if (hit) return saving ? new Response(null, { status: 204 }) : unpack(hit);
   // Siempre con CORS: una respuesta opaca ocuparía varios MB de cuota cada una.
   const response = await fetch(request.url, { mode: 'cors', credentials: 'omit', signal: request.signal });
-  if (response.ok) {
-    cache.put(request.url, response.clone()).then(() => ++writes % 200 === 0 && trim(cache)).catch(() => {});
-  }
+  if (!response.ok) return response;
+  if (saving) return store(cache, request.url, response).then(() => new Response(null, { status: 204 }), e => new Response(null, { status: e.name === 'QuotaExceededError' ? 507 : 502 }));
+  store(cache, request.url, response.clone()).catch(() => {});
   return response;
 }
 

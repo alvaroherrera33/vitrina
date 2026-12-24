@@ -13,7 +13,7 @@ const WRAP = [RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping];
 const LIGHT = new Vector3(-0.35, 0.75, 0.6).normalize();
 
 const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
-const mirrors = path => [
+export const mirrors = path => [
   'https://cdn.jsdelivr.net/gh/' + encodePath(path).replace('%40', '@'),
   'https://raw.githubusercontent.com/' + encodePath(path).replace('%40', '/'),
 ];
@@ -270,6 +270,22 @@ function unityFolder(folders, model) {
   return `${UNITY}Mitake${bundle}/Assets/sandbox/models/${inner}/pm${model}/fbx/`;
 }
 
+const glbPath = (gen, key, suffix = '') => `${GLB}Pokemon (Generation ${gen})/pm${key}${suffix}.glb`;
+const texturePath = (folders, name) => name.includes('/') ? `${UNITY}${name}.png` : `${unityFolder(folders, name.slice(2, 12))}textures/${name}.png`;
+const clipPath = (folders, key, code) => `${unityFolder(folders, key)}ac/pm${key}_${CLIPS[code]}.anim`;
+
+/** Todos los archivos que puede pedir la ficha de un modelo. */
+export async function modelPaths(gen, key) {
+  const { f: folders, v } = await manifest(gen), info = v[key];
+  if (!info) return [];
+  const values = [info.m, info.r ?? {}].flatMap(Object.values).flatMap(m => Object.values(m ?? {}));
+  return [
+    glbPath(gen, key), ...(info.r ? [glbPath(gen, key, '_rare')] : []),
+    ...values.filter(x => typeof x?.[0] === 'string' && Array.isArray(x)).map(([name]) => texturePath(folders, name)),
+    ...[...info.a ?? ''].map(code => clipPath(folders, key, code)),
+  ];
+}
+
 const loader = new GLTFLoader();
 
 async function loadModel(gen, key, rare, renderer, signal) {
@@ -277,7 +293,7 @@ async function loadModel(gen, key, rare, renderer, signal) {
   const info = v[key];
   if (!info) throw new Error(`Sin modelo: ${key}`);
   const suffix = rare && info.r ? '_rare' : '';
-  const data = await (await fetchFile(`${GLB}Pokemon (Generation ${gen})/pm${key}${suffix}.glb`, signal)).arrayBuffer();
+  const data = await (await fetchFile(glbPath(gen, key, suffix), signal)).arrayBuffer();
   const gltf = await loader.parseAsync(data, '');
   const time = { value: 0 }, textures = new Map(), pending = [];
 
@@ -287,8 +303,7 @@ async function loadModel(gen, key, rare, renderer, signal) {
     if (!textures.has(id)) {
       const uniform = { value: null };
       textures.set(id, uniform);
-      const path = name.includes('/') ? `${UNITY}${name}.png` : `${unityFolder(folders, name.slice(2, 12))}textures/${name}.png`;
-      pending.push(fetchFile(path, signal).then(r => r.blob()).then(async blob => {
+      pending.push(fetchFile(texturePath(folders, name), signal).then(r => r.blob()).then(async blob => {
         const url = URL.createObjectURL(blob);
         const t = await new TextureLoader().loadAsync(url).finally(() => URL.revokeObjectURL(url));
         t.colorSpace = NoColorSpace;
@@ -336,7 +351,7 @@ async function loadModel(gen, key, rare, renderer, signal) {
   });
 
   const clip = async code => {
-    const text = await (await fetchFile(`${unityFolder(folders, key)}ac/pm${key}_${CLIPS[code]}.anim`, signal)).text();
+    const text = await (await fetchFile(clipPath(folders, key, code), signal)).text();
     return parseClip(text, bones, code);
   };
   const actions = info.a ?? '';

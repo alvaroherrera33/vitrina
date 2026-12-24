@@ -51,6 +51,14 @@ h3 { font-size: 14px; font-weight: 800; color: var(--soft); margin: 18px 0 8px; 
 .token { background: color-mix(in srgb, var(--accent) 18%, #fff); color: var(--deep); }
 .token svg { width: 16px; height: 16px; stroke-width: 3; }
 
+#foldAll { display: block; margin: 2px 18px -8px auto; min-height: 40px; font-weight: 800; color: var(--deep); }
+#foldAll:empty { display: none; }
+.region { scroll-margin-top: 118px; }
+.region h2 { position: sticky; z-index: 4; top: 116px; margin: 8px 10px; }
+.region h2 button { display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; padding: 0 16px 0 12px; border-radius: 99px; background: #fffffff2; box-shadow: var(--shadow); font-weight: 850; }
+.region h2 span { margin-left: auto; font-size: 14px; color: var(--deep); font-variant-numeric: tabular-nums; }
+.region h2 svg { transition: transform .2s; }
+.region [aria-expanded=true] svg { transform: rotate(90deg); }
 .box { margin: 0 10px 14px; padding: 8px; border-radius: 24px; background: #ffffffd9; box-shadow: var(--shadow); content-visibility: auto; contain-intrinsic-size: auto calc(var(--rows) * (min(100vw, 560px) - 36px) / 5 + 44px); }
 .box header { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; font-size: 14px; }
 .box header b { font-weight: 850; }
@@ -88,8 +96,8 @@ body:not([data-tab=cajas]) .fab, .marking .fab { transform: translateY(160px); v
 #marking .solid { background: #fff; color: var(--deep); }
 
 .shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px; }
-.game { position: relative; height: 178px; border-radius: 22px; overflow: hidden; display: flex; align-items: flex-end; background: #ffffffb8; box-shadow: var(--shadow); transition: transform .12s; }
-.game > img { position: absolute; top: 4px; left: 0; right: 0; margin: auto; height: 108px; filter: grayscale(1); opacity: .35; }
+.game { position: relative; height: 254px; border-radius: 22px; overflow: hidden; display: flex; align-items: flex-end; background: #ffffffb8; box-shadow: var(--shadow); transition: transform .12s; }
+.game > img { position: absolute; top: 10px; left: 0; right: 0; margin: auto; height: 144px; max-width: calc(100% - 20px); object-fit: contain; filter: grayscale(1); opacity: .4; }
 .game > div { --accent: var(--c); position: relative; width: 100%; padding: 8px 12px 10px; background: #ffffffe0; }
 .game b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 850; line-height: 1.15; margin-bottom: 5px; }
 .game small { display: block; font-size: 12px; color: var(--soft); font-weight: 650; }
@@ -124,6 +132,7 @@ body:not([data-tab=cajas]) .fab, .marking .fab { transform: translateY(160px); v
 .line .bar i { display: block; }
 .actions { display: flex; gap: 10px; margin-top: 16px; }
 .actions button { flex: 1; min-height: 48px; border-radius: 99px; font-weight: 800; background: color-mix(in srgb, var(--accent) 15%, #fff); color: var(--deep); }
+.actions small { display: block; font-size: 12px; line-height: 1.1; font-weight: 650; opacity: .85; }
 .actions .solid { background: var(--accent); color: #fff; }
 .wide { display: block; width: calc(100% - 24px); margin: 16px 12px 0; }
 .about { padding: 24px 20px 0; }
@@ -198,7 +207,7 @@ body:not([data-tab=cajas]) .fab, .marking .fab { transform: translateY(160px); v
 .strip + .fine { margin-top: 12px; }
 .out .panel { animation: rise .2s reverse forwards; }
 .gamehead { position: relative; height: 150px; margin-bottom: 14px; padding: 16px 150px 14px 18px; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; background: linear-gradient(120deg, color-mix(in srgb, var(--c) 70%, #14252b), var(--c)); }
-.gamehead img { position: absolute; right: 2px; top: 3px; height: 144px; }
+.gamehead img { position: absolute; right: 12px; top: 12px; width: 126px; height: 126px; object-fit: contain; object-position: right; filter: drop-shadow(0 3px 6px #0005); }
 .gamehead h2 { margin: 0; line-height: 1.12; }
 .gamehead small { font-weight: 700; }
 .owned { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; border-radius: 99px; font-weight: 850; color: var(--soft); box-shadow: inset 0 0 0 2px #cddcde; }
