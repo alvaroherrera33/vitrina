@@ -8,7 +8,7 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R2 | Ver y registrar por separado; registrar «lo tengo» y «lo tengo shiny» de uno en uno o por tandas | Fuera del modo edición nada cambia la colección. En él se selecciona tocando, arrastrando, por generación, grupo, tipo, juego o lista de números y nombres, y se aplica de una vez, con deshacer |
 | R3 | Filtros: tengo, me faltan, shinys, generación, tipo, juego; búsqueda por nombre y número | Se combinan entre sí |
 | R4 | Progreso total y por generación, normal y shiny | Cifras calculadas de lo marcado |
-| R5 | Juegos de la saga principal y Pokémon GO: tengo / me faltan | Se marcan y se guardan |
+| R5 | Juegos de la saga principal y Pokémon GO: tengo / me faltan | Se marcan y se guardan. Al marcar una edición se oculta su pareja (Espada y Escudo), con sus expansiones; al desmarcarla vuelve |
 | R6 | Qué sale en cada juego y qué me falta que pueda conseguir en los que tengo | Lista accesible desde el juego y como filtro |
 | R7 | Ficha con modelo 3D girable, normal y shiny; tipos, descripción, evoluciones, formas | Gira con el dedo; si no hay 3D se ve el render y se dice |
 | R8 | Aspecto cercano a la app de cajas de Nintendo, con nombre y marca propios | Rejilla por generación, sin cajas; colores suaves, transiciones |
