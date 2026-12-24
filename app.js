@@ -51,7 +51,8 @@ const TWINS = new Map([['red', 'blue'], ['gold', 'silver'], ['ruby', 'sapphire']
   ['lets-go-pikachu', 'lets-go-eevee'], ['sword', 'shield'], ['brilliant-diamond', 'shining-pearl'], ['scarlet', 'violet']].flatMap(([a, b]) => [[a, b], [b, a]]));
 const children = Map.groupBy(Object.entries(data.evo), ([, [from]]) => from);
 let texts;
-const loadTexts = () => texts ??= fetch('data/text.json').then(r => r.json()).catch(e => { texts = null; throw e; });
+const loadTexts = () => texts ??= Promise.all(['text', 'facts'].map(f => fetch(`data/${f}.json`).then(r => r.json())))
+  .then(([t, facts]) => Object.assign(t, { facts })).catch(e => { texts = null; throw e; });
 
 // ---------- Colección ----------
 const STORE = 'vitrina';
@@ -646,7 +647,7 @@ function renderFicha(key, shiny = view.shiny) {
   view.key = key;
   $('#info').innerHTML = `<div class="name"><div><small>${num(s.id)}</small><h1>${s.name}</h1><p id="genus"></p></div><div id="types"></div></div>
     <div class="variants">${variantsOf(s).length > 1 ? variantsOf(s).map((v, i) => `<button data-variant="${i}">${picture(v.img, shiny)}<span>${v.label}</span></button>`).join('') : ''}</div>
-    <p id="flavor"></p><dl id="body"></dl>${evolutionLine(s)}<h2>Dónde conseguirlo</h2><div class="where" id="where"></div><h2>Estadísticas base</h2><div id="stats"></div>`;
+    <p id="flavor"></p><dl id="body"></dl><h2>Curiosidades</h2><ul id="facts"></ul>${evolutionLine(s)}<h2>Dónde conseguirlo</h2><div class="where" id="where"></div><h2>Estadísticas base</h2><div id="stats"></div>`;
   ficha.scrollTop = 0;
   $('#info .variants').hidden = variantsOf(s).length < 2;
   loadTexts().then(t => {
@@ -655,6 +656,7 @@ function renderFicha(key, shiny = view.shiny) {
     $('#genus').textContent = genus;
     $('#flavor').textContent = flavor;
     renderBody(t);
+    $('#facts').innerHTML = t.facts[s.id - 1].map(f => `<li>${f}</li>`).join('');
     $('#stats').innerHTML = stats.map((n, i) => `<div><span>${STATS[i]}</span><b>${n}</b><span class="bar"><i style="width:${Math.min(100, n / 1.8)}%"></i></span></div>`).join('');
   }).catch(() => { $('#flavor').textContent = 'Sin conexión: no se ha podido cargar la descripción.'; });
   const at = view.list.indexOf(key);

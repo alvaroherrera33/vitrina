@@ -1,9 +1,9 @@
-const VERSION = '748a897784';
+const VERSION = '72425d81b9';
 const SHELL = `vitrina-${VERSION}`;
 const MEDIA = 'vitrina-media';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'viewer.js', 'pack.js', 'download.js', 'vendor/three.js', 'fonts/nunito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  'data/dex.json', 'data/text.json', ...Array.from({ length: 9 }, (_, i) => `data/m${i + 1}.json`),
+  'data/dex.json', 'data/text.json', 'data/facts.json', ...Array.from({ length: 9 }, (_, i) => `data/m${i + 1}.json`),
 ];
 const HOSTS = ['wsrv.nl', 'cdn.jsdelivr.net', 'raw.githubusercontent.com'];
 

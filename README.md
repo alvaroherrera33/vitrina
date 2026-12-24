@@ -7,6 +7,7 @@ Proyecto personal no oficial, sin ánimo de lucro ni relación con Nintendo, Gam
 ## Fuentes
 
 - Datos e imágenes: [PokéAPI](https://github.com/PokeAPI).
+- Curiosidades: calculadas con los datos de PokéAPI o resumidas de las descripciones de la Pokédex, en `tools/facts.py`.
 - Modelos 3D, texturas y animaciones: archivo de [Lilothestitch16](https://github.com/Lilothestitch16) en GitHub.
 - Gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
 - Portadas: [libretro-thumbnails](https://github.com/libretro-thumbnails), [WikiDex](https://www.wikidex.net) y [GameTDB](https://www.gametdb.com).
@@ -18,6 +19,6 @@ Proyecto personal no oficial, sin ánimo de lucro ni relación con Nintendo, Gam
 
 No hay compilación. Tras cambiar algo, `python3 tools/release.py` actualiza la versión en `sw.js` para que el móvil descargue lo nuevo; después se suben los ficheros.
 
-`tools/build_data.py` y `tools/build_models.py` regeneran `data/`; cada uno explica al principio qué necesita. `tools/games.py` contiene la lista de juegos.
+`tools/build_data.py` y `tools/build_models.py` regeneran `data/`; cada uno explica al principio qué necesita. `tools/facts.py` regenera las curiosidades a partir de `tools/facts.json`. `tools/games.py` contiene la lista de juegos.
 
 Requisitos y decisiones en `docs/`.
