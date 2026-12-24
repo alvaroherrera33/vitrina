@@ -1,6 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3fd0bd"/><stop offset="1" stop-color="#0c8f90"/></linearGradient></defs>
-  <rect id="bg" width="512" height="512" rx="116" fill="url(#g)"/>
-  <g fill="#fff"><rect x="112" y="112" width="132" height="132" rx="38"/><rect x="112" y="268" width="132" height="132" rx="38" opacity=".55"/><rect x="268" y="268" width="132" height="132" rx="38" opacity=".55"/></g>
-  <path fill="#ffd75a" d="M334 100c10 54 24 68 78 78-54 10-68 24-78 78-10-54-24-68-78-78 54-10 68-24 78-78Z"/>
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".42" r=".75"><stop stop-color="#3fd9c6"/><stop offset=".55" stop-color="#0f8f8c"/><stop offset="1" stop-color="#0a4a5c"/></radialGradient>
+    <radialGradient id="red" cx=".36" cy=".2" r=".9"><stop stop-color="#ff8577"/><stop offset=".45" stop-color="#ee3b3f"/><stop offset="1" stop-color="#a80f2d"/></radialGradient>
+    <radialGradient id="white" cx=".4" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset=".6" stop-color="#eef3f6"/><stop offset="1" stop-color="#a9bcc9"/></radialGradient>
+    <radialGradient id="button" cx=".4" cy=".35" r=".75"><stop stop-color="#fff"/><stop offset="1" stop-color="#cfdce3"/></radialGradient>
+    <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="ball"><circle cx="256" cy="256" r="160"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <g id="art">
+    <ellipse cx="256" cy="444" rx="118" ry="13" fill="#052f3c" opacity=".38"/>
+    <g transform="rotate(-14 256 256)">
+      <circle cx="256" cy="256" r="172" fill="#142a35"/>
+      <g clip-path="url(#ball)">
+        <rect x="96" y="96" width="320" height="160" fill="url(#red)"/>
+        <rect x="96" y="256" width="320" height="160" fill="url(#white)"/>
+        <rect x="90" y="242" width="332" height="28" fill="#142a35"/>
+      </g>
+      <circle cx="256" cy="256" r="54" fill="#142a35"/>
+      <circle cx="256" cy="256" r="37" fill="url(#button)"/>
+      <circle cx="256" cy="256" r="22" fill="#fff" stroke="#b4c6d0" stroke-width="4"/>
+      <path d="M128 206c16-50 58-88 112-94 14-1 16 14 3 18-42 12-72 38-90 80-7 15-29 10-25-4Z" fill="url(#shine)"/>
+    </g>
+    <path fill="#ffd75a" stroke="#0a4a5c" stroke-width="9" stroke-linejoin="round" paint-order="stroke" d="M388 78c8 43 19 54 62 62-43 8-54 19-62 62-8-43-19-54-62-62 43-8 54-19 62-62Z"/>
+  </g>
 </svg>
