@@ -1,11 +1,13 @@
 """Genera data/m{1..9}.json: qué material, textura y animación lleva cada modelo 3D.
 
-Uso: python3 build_models.py CLON_UNITY RUTAS_UNITY.txt CLON_GLTF
-Los clones son parciales (.mat, .png.meta y .gltf); no hace falta bajar ningún modelo.
+Uso: python3 build_models.py CLON_UNITY RUTAS_UNITY.txt CLON_GLTF TEXTURAS
+Los clones son parciales (.mat, .png.meta y .gltf); no hace falta bajar ningún modelo. TEXTURAS es el clon --bare que usa pack.py.
 """
-import collections, glob, json, os, re, sys
+import collections, functools, glob, io, json, os, re, subprocess, sys
 
-UNITY, PATHS, GLTF = sys.argv[1:4]
+from PIL import Image
+
+UNITY, PATHS, GLTF, IMAGES = sys.argv[1:5]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data')
 ACTIONS = {'w': 'ba10_waitA01', 'r': 'ba02_roar01', 'b': 'ba20_buturi01', 't': 'ba21_tokusyu01', 'l': 'loop01'}
 TEXTURES = {'_Col0Tex': 'c', '_L1Col0Tex': 'l', '_EmissionMaskTex': 'm', '_SphereMapTex': 's', '_EmissionColorTex': 'e',
@@ -24,8 +26,9 @@ COLORS = {'_ConstantColor0': ('k', WHITE), '_ConstantColorSd0': ('sd', (204, 204
           '_SpecularColor': ('sc', WHITE), '_SphereMapColor': ('spc', WHITE), '_EmissionColor': ('ek', (0, 0, 0)),
           '_BaseColor': ('fb', WHITE), '_LayerColor': ('fc', WHITE)}
 KEYWORDS = {'USE_LAYER1': 'L', 'SWITCH_PRIORITY': 'P', 'USE_EMISSION_MASK_TEX': 'E', 'USE_SPECULAR_MASK_TEX': 'S',
-            'USE_SPHEREMASK_TEX': 'B', 'USE_RIM_MASK_TEX': 'R', '_ALPHAPREMULTIPLY_ON': 'A', 'MASK_CALC_MODE_ADD': '+',
-            'MASK_CALC_MODE_MULTIPLY': '*', 'MASK_FIRST_UV_ONE': '1', 'MASK_SECOND_UV_ONE': '2', 'USE_EMISSION_COLOR_TEX': 'C'}
+            'USE_SPHEREMASK_TEX': 'B', 'USE_RIM_MASK_TEX': 'R', 'MASK_CALC_MODE_ADD': '+',
+            'MASK_CALC_MODE_MULTIPLY': '*', 'MASK_FIRST_UV_ONE': '1', 'MASK_SECOND_UV_ONE': '2', 'USE_EMISSION_COLOR_TEX': 'C',
+            'SWITCH_EMISSION_MASK_TEX_UV': 'U'}
 
 
 def num(x):
@@ -48,6 +51,27 @@ def read_textures():
     return out
 
 
+def open_texture(path):
+    png = subprocess.run(['git', '-C', IMAGES, 'cat-file', 'blob', f'FETCH_HEAD:{path}.png'], capture_output=True, env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'}).stdout
+    if not png:
+        print('sin textura', path)
+        return Image.new('RGBA', (1, 1))
+    return Image.open(io.BytesIO(png)).convert('RGBA')
+
+
+@functools.cache
+def is_opaque(path):
+    return open_texture(path).getchannel('A').getextrema()[0] == 255
+
+
+@functools.cache
+def is_bright(path):
+    """Un reflejo sin zonas oscuras no se suma al color (lo quemaría a blanco): lo sustituye."""
+    ball = open_texture(path).convert('L').resize((64, 64)).crop((11, 11, 53, 53))
+    levels = sorted(ball.get_flattened_data())
+    return levels[len(levels) // 10] >= 120
+
+
 def read_material(path, textures):
     s = open(path).read()
     m = {}
@@ -67,6 +91,12 @@ def read_material(path, textures):
         if k in COLORS and rgb != COLORS[k][1]:
             m[COLORS[k][0]] = '%02x%02x%02x' % rgb if max(rgb) < 256 else [num(x) for x in (r, g, b)]
     flags = ''.join(KEYWORDS[k] for k in re.findall(r'^  - (\w+)', s.split('m_LightmapFlags')[0], re.M) if k in KEYWORDS)
+    if 'SWITCH_BASECOLOR_ADD_SPECULAR' not in s:
+        flags += 'W'
+    if '- AS_FIRE' in s:
+        m['sd'] = 'ffffff'
+    if '_BillboardScale' in s:
+        flags += 'V'
     if flags:
         m['x'] = flags
     return m
@@ -85,6 +115,15 @@ def main():
             for key, clip in ACTIONS.items():
                 if file == f'{model}_{clip}.anim':
                     clips[model] += key
+
+    places = {k: 'Mitake{0}/Assets/sandbox/models/{1}/{2}/fbx/textures'.format(v.split('/')[0], v.split('/')[-1], k) for k, v in bundle.items()}
+    locate = lambda name: name if '/' in name else f'{places[name[:12]]}/{name}'
+    for m in materials.values():
+        # Una base opaca taparía siempre la capa: en ese caso la capa va encima.
+        if 'L' in m.get('x', '') and 'P' not in m['x'] and 'l' in m and 'c' in m and is_opaque(locate(m['c'][0])):
+            m['x'] += 'P'
+        if 's' in m and is_bright(locate(m['s'][0])):
+            m['x'] = m.get('x', '') + 'M'
 
     gens = collections.defaultdict(dict)
     for f in sorted(glob.glob(f'{GLTF}/Pokemon*/*.gltf')):
