@@ -19,7 +19,9 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 
 - **HTML, CSS y JS sin framework ni compilación.** Lo único empaquetado es three.js (`vendor/three.js`), que se descarga al abrir la primera ficha.
 - **three.js y no model-viewer**: los modelos vienen sin texturas y hay que montar el material a mano; model-viewer no lo permite.
-- **Marcar una forma marca su especie**; desmarcarla no la desmarca.
+- **Registrar una forma registra su especie**; quitarla no la quita. Registrar un shiny registra también el normal; quitar el normal quita el shiny.
+- **Modo edición: seleccionar y aplicar.** La selección se mantiene al cambiar de filtro y no guarda nada hasta pulsar Lo tengo, Shiny o Quitar. Salir con algo seleccionado permite volver.
+- **Grupos para las tandas** (`groups` en `data/dex.json`): iniciales con sus evoluciones, y legendarios, singulares y bebés según PokeAPI.
 - **Disponibilidad por juego**: donde hay tabla de encuentros se usa, completada con evoluciones y crianza. Donde no la hay se usa la Pokédex regional menos los exclusivos de la otra versión. Es una guía, no una garantía: no distingue eventos caducados.
 - **Mega y Gigamax** se ven en la ficha pero no cuentan para la colección, porque no se pueden guardar.
 
@@ -28,11 +30,11 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 - **Imágenes reducidas en el móvil si hace falta** (`sw.js`): al mirar se piden a wsrv.nl; si falla, el service worker baja la original, la reduce y no vuelve a intentarlo en 10 minutos.
 - **Comparación de tamaño**: los modelos vienen en metros, así que se usan tal cual junto a una persona de 1,70 m. Los Gigamax y Eternamax vienen encogidos y se amplían a su altura de la Pokédex.
 - **Pokémon GO como un juego más**: cuenta lo que ya ha salido, aunque hoy no aparezca. La lista está en `GO_MISSING`, en `tools/games.py`, y hay que actualizarla a mano.
-- **Regiones plegables**: el estado se recuerda en el móvil; con búsqueda o filtros todo sale desplegado.
+- **Generaciones plegables**: el estado se recuerda en el móvil; con búsqueda o filtros todo sale desplegado.
 
 ## Pasos
 
-Datos, visor 3D, rejilla y marcado, juegos, ficha, copia y PWA, pruebas a 412 y 360 px, publicación.
+Datos, visor 3D, rejilla y edición, juegos, ficha, copia y PWA, pruebas a 412 y 360 px, publicación.
 
 ## Límites conocidos
 

@@ -5,13 +5,13 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | # | Requisito | Se da por bueno cuando |
 |---|---|---|
 | R1 | Pokédex nacional completa (1025 especies) y formas coleccionables | Todas aparecen con nombre en español y render |
-| R2 | Marcar «lo tengo» y «lo tengo shiny» rápido, también varios seguidos | Modo marcar: un toque por casilla, o arrastrar el dedo |
+| R2 | Ver y registrar por separado; registrar «lo tengo» y «lo tengo shiny» de uno en uno o por tandas | Fuera del modo edición nada cambia la colección. En él se selecciona tocando, arrastrando, por generación, grupo, tipo, juego o lista de números y nombres, y se aplica de una vez, con deshacer |
 | R3 | Filtros: tengo, me faltan, shinys, generación, tipo, juego; búsqueda por nombre y número | Se combinan entre sí |
-| R4 | Progreso total y por región, normal y shiny | Cifras calculadas de lo marcado |
+| R4 | Progreso total y por generación, normal y shiny | Cifras calculadas de lo marcado |
 | R5 | Juegos de la saga principal y Pokémon GO: tengo / me faltan | Se marcan y se guardan |
 | R6 | Qué sale en cada juego y qué me falta que pueda conseguir en los que tengo | Lista accesible desde el juego y como filtro |
 | R7 | Ficha con modelo 3D girable, normal y shiny; tipos, descripción, evoluciones, formas | Gira con el dedo; si no hay 3D se ve el render y se dice |
-| R8 | Aspecto cercano a la app de cajas de Nintendo, con nombre y marca propios | Cajas de 30, colores suaves, transiciones |
+| R8 | Aspecto cercano a la app de cajas de Nintendo, con nombre y marca propios | Rejilla por generación, sin cajas; colores suaves, transiciones |
 | R9 | Instalable, rápida, funciona sin conexión con lo ya visto | Manifest y service worker |
 | R10 | Progreso en el dispositivo, copia exportable e importable | Exportar, borrar e importar devuelve lo mismo |
 | R11 | Sin copias de modelos ni imágenes en el repositorio | Solo enlaces a la fuente original |
@@ -21,5 +21,6 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R15 | Oír el grito de cada Pokémon | Suena al tocar el botón; una vez oído, también sin red |
 | R16 | Comparar el tamaño con una persona en 3D | La escala coincide con la altura de la Pokédex, también en Gigamax |
 | R17 | Abrir un juego desde la ficha de un Pokémon | La hoja sale encima y, al marcar el juego, la ficha se actualiza |
+| R18 | Ver cada Pokémon en imagen o en 3D | Botón en la ficha; se recuerda la elección |
 
 Fuera de alcance: Colosseum/XD y juegos secundarios, tótems, tamaños de Pumpkaboo, combinaciones de dulce de Alcremie, sincronización entre dispositivos.
