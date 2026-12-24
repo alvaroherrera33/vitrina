@@ -1,0 +1,20 @@
+# Vitrina
+
+Pokédex personal de colección para el móvil: qué Pokémon tengo, cuáles me faltan, cuáles en shiny, qué juegos tengo y qué puedo conseguir en ellos. Se instala como app y funciona sin conexión con lo ya visto. La colección se guarda solo en el dispositivo.
+
+Proyecto personal no oficial, sin ánimo de lucro ni relación con Nintendo, Game Freak, Creatures o The Pokémon Company, dueños de los personajes, imágenes y modelos. Este repositorio no contiene copias de ese material: la app lo pide a su fuente.
+
+## Fuentes
+
+- Datos e imágenes: [PokéAPI](https://github.com/PokeAPI).
+- Modelos 3D, texturas y animaciones: archivo de [Lilothestitch16](https://github.com/Lilothestitch16) en GitHub.
+- Reducción de imágenes: [wsrv.nl](https://wsrv.nl).
+- [three.js](https://threejs.org) (MIT) y letra [Nunito](https://github.com/googlefonts/nunito) (OFL).
+
+## Publicar un cambio
+
+No hay compilación. Tras cambiar algo, `python3 tools/release.py` actualiza la versión en `sw.js` para que el móvil descargue lo nuevo; después se suben los ficheros.
+
+`tools/build_data.py` y `tools/build_models.py` regeneran `data/`; cada uno explica al principio qué necesita. `tools/games.py` contiene la lista de juegos.
+
+Requisitos y decisiones en `docs/`.
