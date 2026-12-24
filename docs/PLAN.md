@@ -31,6 +31,7 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 - **Imágenes reducidas en el móvil si hace falta** (`sw.js`): al mirar se piden a wsrv.nl; si falla, el service worker baja la original, la reduce y no vuelve a intentarlo en 10 minutos.
 - **Comparación de tamaño**: los modelos vienen en metros, así que se usan tal cual junto a una persona de 1,70 m. Los Gigamax y Eternamax vienen encogidos y se amplían a su altura de la Pokédex.
 - **Pokémon GO como un juego más**: cuenta lo que ya ha salido, aunque hoy no aparezca. La lista está en `GO_MISSING`, en `tools/games.py`, y hay que actualizarla a mano.
+- **Curiosidades sin WikiDex**: su `robots.txt` no admite recorridos automáticos, así que salen de PokéAPI. Las comparaciones las calcula `tools/facts.py` entre especies, sin contar formas ni megas; la frase de cada Pokémon está en `tools/facts.json` y resume descripciones de la Pokédex distintas de la que ya enseña la ficha.
 - **Generaciones plegables**: el estado se recuerda en el móvil; con búsqueda o filtros todo sale desplegado.
 
 ## Pasos
