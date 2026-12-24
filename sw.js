@@ -1,8 +1,8 @@
-const VERSION = '5d3e05344e';
+const VERSION = 'fda561c83a';
 const SHELL = `vitrina-${VERSION}`;
 const MEDIA = 'vitrina-media';
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'viewer.js', 'offline.js', 'vendor/three.js', 'fonts/nunito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+  './', 'index.html', 'style.css', 'app.js', 'viewer.js', 'pack.js', 'vendor/three.js', 'fonts/nunito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'data/dex.json', 'data/text.json', ...Array.from({ length: 9 }, (_, i) => `data/m${i + 1}.json`),
 ];
 const HOSTS = ['wsrv.nl', 'cdn.jsdelivr.net', 'raw.githubusercontent.com'];
@@ -31,15 +31,14 @@ async function shrink(url, signal) {
   return new Response(blob, { headers: { 'content-type': blob.type } });
 }
 
-// wsrv.nl ahorra datos al mirar, pero corta a quien pide mucho: tras un fallo se deja descansar, y la descarga completa no lo usa si puede evitarlo.
+// wsrv.nl ahorra datos, pero corta a quien pide mucho: tras un fallo se deja descansar.
 let restUntil = 0;
-async function picture(url, signal, saving) {
+async function picture(url, signal) {
   const remote = async () => {
     const response = await load(url, AbortSignal.any([signal, AbortSignal.timeout(8000)]));
     if (!response.ok) throw new Error(response.status);
     return response;
   };
-  if (saving) return shrink(url, signal).catch(remote);
   if (Date.now() > restUntil) {
     try { return await remote(); } catch { if (!signal.aborted) restUntil = Date.now() + 600000; }
   }
@@ -56,15 +55,42 @@ async function store(cache, url, response) {
 const unpack = hit => hit.headers.has('x-gzip')
   ? new Response(hit.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': hit.headers.get('content-type') } }) : hit;
 
-// Con la cabecera x-save solo se guarda: la descarga completa espera a que esté escrito y no recibe el contenido.
-async function media(request) {
-  const saving = request.headers.has('x-save'), cache = await caches.open(MEDIA), hit = await cache.match(request.url);
-  if (hit) return saving ? new Response(null, { status: 204 }) : unpack(hit);
+// El paquete que instala pack.js: un índice y todos los archivos seguidos. Se lee por trozos, sin cargarlo entero.
+let pack;
+async function openPack() {
+  const file = await (await (await navigator.storage.getDirectory()).getFileHandle('vitrina.pack')).getFile();
+  const length = new DataView(await file.slice(8, 12).arrayBuffer()).getUint32(0, true);
+  const { files } = await new Response(file.slice(12, 12 + length).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  return { file, files, start: 12 + length };
+}
+addEventListener('message', e => { if (e.data === 'pack') { pack = null; e.ports[0].postMessage('ok'); } });
+
+// Clave de una dirección en el paquete. Tiene que coincidir con wanted() en tools/pack.py.
+function packKey(url) {
+  const { hostname, pathname, searchParams } = new URL(url);
+  if (hostname === 'wsrv.nl') {
+    const source = searchParams.get('url'), image = source.split('/pokemon/other/home/')[1];
+    return image ? `${image}@${searchParams.get('w')}` : source;
+  }
+  const path = decodeURIComponent(pathname).split('/').slice(4).join('/');
+  return /\.(ogg|glb)$/.test(path) ? path.split('/').pop() : path;
+}
+async function packed(url) {
+  pack ??= openPack().catch(() => ({ files: {} }));
+  const { file, files, start } = await pack, entry = files[packKey(url)];
+  if (!entry) return;
+  const [offset, length, kind] = entry;
+  return new Response(file.slice(start + offset, start + offset + length), { headers: { 'x-kind': kind } });
+}
+
+async function media({ url, signal }) {
+  const local = await packed(url);
+  if (local) return local;
+  const cache = await caches.open(MEDIA), hit = await cache.match(url);
+  if (hit) return unpack(hit);
   // Siempre con CORS: una respuesta opaca ocuparía varios MB de cuota cada una.
-  const response = await (new URL(request.url).hostname === 'wsrv.nl' ? picture(request.url, request.signal, saving) : load(request.url, request.signal));
-  if (!response.ok) return response;
-  if (saving) return store(cache, request.url, response).then(() => new Response(null, { status: 204 }), e => new Response(null, { status: e.name === 'QuotaExceededError' ? 507 : 502 }));
-  store(cache, request.url, response.clone()).catch(() => {});
+  const response = await (new URL(url).hostname === 'wsrv.nl' ? picture(url, signal) : load(url, signal));
+  if (response.ok) store(cache, url, response.clone()).catch(() => {});
   return response;
 }
 

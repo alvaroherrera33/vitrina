@@ -401,11 +401,11 @@ function renderProgress() {
     <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p>
       <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}</p>
       <div class="actions"><button id="import">Recuperar</button><button class="solid" id="export">Guardar copia</button></div></div>
-    <h2>Sin conexión</h2><div class="card pad"><p>Guarda en el móvil las imágenes, los gritos y los modelos: se ven sin red y los conservas aunque desaparezcan de internet.</p><div id="download"></div></div>
+    <h2>Sin conexión</h2><div class="card pad"><div id="pack"></div></div>
     ${installPrompt ? '<button class="solid wide" id="install">Instalar en el móvil</button>' : ''}
     <p class="fine about">Vitrina es un proyecto personal no oficial, sin relación con Nintendo, Game Freak, Creatures ni The Pokémon Company, dueños de los personajes, imágenes y modelos.
       Datos e imágenes: PokéAPI. Modelos 3D: archivo de Lilothestitch16 en GitHub. Portadas: libretro-thumbnails, WikiDex y GameTDB. Pokémon GO: One More Catch. Reducción de imágenes: wsrv.nl.</p>`;
-  renderDownload();
+  renderPack();
 }
 $('#progreso').addEventListener('click', async e => {
   const b = e.target.closest('button');
@@ -414,54 +414,54 @@ $('#progreso').addEventListener('click', async e => {
   else if ('forms' in b.dataset) showInGrid({ section: 'forms' });
   else if (b.dataset.ring) { ui.mode = b.dataset.ring; showInGrid({ status: 'have' }); }
   else if ('here' in b.dataset) have.games.size ? (ui.mode = 'own', showInGrid({ status: 'here' })) : go('juegos');
-  else if (b.dataset.save) startDownload(b.dataset.save === 'all');
-  else if (b.id === 'pause') job.control.abort();
+  else if (b.id === 'choosepack') $('#packfile').click();
   else if (b.id === 'export') exportBackup();
   else if (b.id === 'import') $('#file').click();
   else if (b.id === 'install') { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; renderProgress(); }
 });
 
-// ---------- Descarga completa ----------
-let job;
+// ---------- Paquete con todo el contenido ----------
+let installing = null;
 const amount = bytes => (bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toLocaleString('es', { maximumFractionDigits: 1 })} GB`);
-async function renderDownload() {
-  const box = $('#download');
+async function renderPack() {
+  const box = $('#pack');
   if (!box) return;
-  if (job) {
-    const { done, total } = job;
-    box.innerHTML = `<p class="fine">${total ? `${done.toLocaleString('es')} de ${total.toLocaleString('es')} archivos. Deja la app abierta.` : 'Mirando qué falta'}</p>
-      <span class="bar big"><i style="width:${total ? done / total * 100 : 0}%"></i></span><div class="actions"><button id="pause">Pausar</button></div>`;
+  if (installing !== null) {
+    box.innerHTML = `<p class="fine">Guardando, ${Math.round(installing * 100)} %. Deja la app abierta.</p><span class="bar big"><i style="width:${installing * 100}%"></i></span>`;
     return;
   }
-  box.innerHTML = `<p class="fine"></p><div class="actions"><button data-save="images">Imágenes y gritos<small>110 MB</small></button><button class="solid" data-save="all">Todo con 3D<small>1,1 GB</small></button></div>`;
-  const { usage = 0 } = await navigator.storage?.estimate?.() ?? {};
-  if (box.firstChild?.className === 'fine' && !job) box.firstChild.textContent = `Ahora ocupa ${amount(usage)}. Hazlo con wifi: las imágenes se bajan grandes (unos 380 MB) y se reducen al guardarlas. Si lo dejas a medias, sigue donde iba.`;
+  const { installed } = await import('./pack.js'), size = await installed();
+  if (installing !== null) return;
+  box.innerHTML = `<p class="fine">${size ? `Todo está en el móvil (${amount(size)}): imágenes, 3D, gritos y portadas. No se pide nada a ninguna web.`
+    : 'Elige el archivo vitrina.pack y la app dejará de pedir imágenes, 3D, gritos y portadas a otras webs.'}</p>
+    <div class="actions"><button id="choosepack"${size ? '' : ' class="solid"'}>${size ? 'Cambiar paquete' : 'Elegir paquete'}</button></div>`;
 }
-async function startDownload(withModels) {
-  if (!navigator.serviceWorker?.controller) return toast('Cierra la app y vuelve a abrirla para descargar');
-  const everything = [...entries.values(), ...species.flatMap(variantsOf)];
-  const images = new Set(games.map(cover));
-  for (const { img, noShiny } of everything) for (const shiny of noShiny ? [false] : [false, true]) for (const width of [210, 512]) images.add(thumb(img, shiny, width));
-  for (const { img } of everything) images.add(cry(img));
-  const models = new Map(everything.filter(e => e.model).map(e => [`${num(e.id)}_${e.model}`, e.gen]));
-  const control = new AbortController();
-  job = { control, done: 0, total: 0 };
-  renderDownload();
+$('#packfile').addEventListener('change', async ({ target }) => {
+  const file = target.files[0];
+  target.value = '';
+  if (!file) return;
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker) return toast('Cierra la app y vuelve a abrirla para guardar el paquete');
+  installing = 0;
+  renderPack();
   const awake = await navigator.wakeLock?.request('screen').catch(() => null);
-  let painted = 0, text;
+  let painted = 0, text = 'Todo guardado en el móvil';
   try {
-    const { download } = await import('./offline.js');
-    const left = await download([...images], withModels ? [...models].map(([key, gen]) => [gen, key]) : [], control.signal, (done, total) => {
-      Object.assign(job, { done, total });
-      if (performance.now() - painted > 300) { painted = performance.now(); renderDownload(); }
+    const { install } = await import('./pack.js');
+    await install(file, (done, total) => {
+      installing = done / total;
+      if (performance.now() - painted > 200) { painted = performance.now(); renderPack(); }
     });
-    text = control.signal.aborted ? 'Descarga en pausa' : left ? `Faltan ${left} archivos: vuelve a intentarlo` : 'Todo guardado en el móvil';
-  } catch (e) { text = e.message; }
-  job = null;
+    const { port1, port2 } = new MessageChannel(), ready = new Promise(done => { port1.onmessage = done; });
+    worker.postMessage('pack', [port2]);
+    await ready;
+    await caches.delete('vitrina-media');
+  } catch (e) { text = e.name === 'QuotaExceededError' ? 'No queda espacio en el móvil' : e.message; }
+  installing = null;
   awake?.release();
-  renderDownload();
+  renderPack();
   toast(text);
-}
+});
 
 async function exportBackup() {
   const name = `vitrina-${new Date().toISOString().slice(0, 10)}.json`;

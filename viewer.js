@@ -2,18 +2,19 @@ import {
   AnimationClip, AnimationMixer, AddEquation, Box3, ClampToEdgeWrapping, CustomBlending, DoubleSide, Euler, FrontSide, BackSide,
   Group, LinearFilter, LinearMipmapLinearFilter, LoopOnce, MathUtils, MirroredRepeatWrapping, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor,
   PerspectiveCamera, Quaternion, QuaternionKeyframeTrack, RepeatWrapping, Scene, ShaderMaterial, SrcAlphaFactor, TextureLoader,
-  Vector2, Vector3, VectorKeyframeTrack, WebGLRenderer, EqualStencilFunc, AlwaysStencilFunc, ReplaceStencilOp, KeepStencilOp,
+  Vector3, VectorKeyframeTrack, WebGLRenderer, EqualStencilFunc, AlwaysStencilFunc, ReplaceStencilOp, KeepStencilOp,
   CapsuleGeometry, Mesh, SphereGeometry, GLTFLoader, OrbitControls,
 } from './vendor/three.js';
+import { CLIP, MESH, readClip, readMesh } from './pack.js';
 
 const GLB = 'Lilothestitch16/Pokemon-HOME-GLB-Models@27703273836f38f0e185976d955b1fbfb15448af/';
 const UNITY = 'Lilothestitch16/Pokemon-HOME-Unity-Models@7b18d1a3e22df48329220ea99c4d2a6617d72345/';
 const CLIPS = { w: 'ba10_waitA01', r: 'ba02_roar01', b: 'ba20_buturi01', t: 'ba21_tokusyu01', l: 'loop01' };
 const WRAP = [RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping];
-const LIGHT = new Vector3(-0.35, 0.75, 0.6).normalize();
+const LIGHT = new Vector3(-.55, .45, 1).normalize();
 
 const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
-export const mirrors = path => [
+const mirrors = path => [
   'https://cdn.jsdelivr.net/gh/' + encodePath(path).replace('%40', '@'),
   'https://raw.githubusercontent.com/' + encodePath(path).replace('%40', '/'),
 ];
@@ -39,6 +40,9 @@ const VERTEX = `
 #include <common>
 #include <skinning_pars_vertex>
 attribute vec2 uv1;
+#ifdef PUFF
+attribute vec3 color;
+#endif
 varying vec2 vUv0; varying vec2 vUv1; varying vec3 vN; varying vec3 vV;
 void main() {
   vUv0 = vec2(uv.x, 1.0 - uv.y);
@@ -49,6 +53,11 @@ void main() {
   #include <begin_vertex>
   #include <skinning_vertex>
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
+  #ifdef PUFF
+  // Voluta: sus cuatro vértices están juntos y el color (en sRGB) da la esquina y el tamaño.
+  vec3 puff = pow(color, vec3(1.0 / 2.2));
+  mv.xy += (puff.xy - 0.5) * puff.z * PUFF * length(modelViewMatrix[0].xyz);
+  #endif
   vN = normalize(normalMatrix * objectNormal);
   vV = normalize(-mv.xyz);
   gl_Position = projectionMatrix * mv;
@@ -56,10 +65,10 @@ void main() {
 
 const FRAGMENT = `
 varying vec2 vUv0; varying vec2 vUv1; varying vec3 vN; varying vec3 vV;
-uniform sampler2D tC, tL, tM, tS;
-uniform vec4 stC, stL, stM;
-uniform vec3 k, sd, kc, lk, ls, sc, spc, light;
-uniform float al, kv, ol, sp, ss, sv, ev;
+uniform sampler2D tC, tL, tM, tS, tE;
+uniform vec4 stC, stL;
+uniform vec3 k, sd, kc, lk, ls, sc, spc, la, ek, light;
+uniform float al, kv, ol, sp, ss, sv, ev, av, ec;
 vec2 st(vec2 uv, vec4 t) { return uv * t.xy + t.zw; }
 void main() {
   vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -73,76 +82,114 @@ void main() {
   vec3 shadow = sd;
   #ifdef HAS_L
   vec4 lay = texture2D(tL, st(UVL, stL));
-  lay.rgb *= lk;
+  lay.rgb = lay.rgb * lk + la * av;
   #ifdef MULTIPLY
   col.rgb = mix(col.rgb, col.rgb * lay.rgb, lay.a);
   #elif defined(LAYER_ON_TOP)
   float w = clamp(lay.a * ol, 0.0, 1.0);
   col.rgb = mix(col.rgb, lay.rgb, w);
-  shadow = mix(sd, ls, w);
   opacity = max(opacity, w);
+  shadow = mix(sd, ls, w);
+  #elif defined(LAYER_INSIDE)
+  #ifdef ADDITIVE
+  float under = 0.0;
   #else
-  float w = col.a;
-  col.rgb = mix(lay.rgb, col.rgb, w);
-  shadow = mix(ls, sd, w);
-  opacity = 1.0;
+  float under = lay.a * (1.0 - col.a) * (1.0 - min(ol, 1.0));
+  #endif
+  opacity = col.a + under;
+  float w = clamp(max(lay.a * ol, under / max(opacity, 0.001)), 0.0, 1.0);
+  col.rgb = mix(col.rgb, lay.rgb, w);
+  shadow = mix(sd, ls, w);
+  #else
+  float under = lay.a * (1.0 - col.a);
+  opacity = col.a + under;
+  float w = under / max(opacity, 0.001);
+  col.rgb = mix(col.rgb, lay.rgb, w);
+  shadow = mix(sd, ls, w);
   #endif
   #endif
   vec4 mask = vec4(0.0, 1.0, 1.0, 1.0);
   #ifdef HAS_M
-  mask = texture2D(tM, st(vUv0, stM));
+  mask = texture2D(tM, UVM);
   #endif
-  float lit = smoothstep(0.28, 0.72, dot(n, light) * 0.5 + 0.5);
+  float lit = clamp(dot(n, light) / 0.75, 0.0, 1.0);
   vec3 color = col.rgb * mix(shadow, vec3(1.0), lit);
   #ifdef SPEC_MASK
   float gloss = mask.g;
   #else
-  float gloss = 0.0;
+  float gloss = 1.0;
   #endif
-  color += sc * ss * gloss * pow(max(dot(n, normalize(light + v)), 0.0), sp * 4.0);
+  color += TINT * sc * ss * gloss * 0.7 * pow(max(dot(n, normalize(light + v)), 0.0), sp * 2.0);
   #ifdef HAS_S
   vec3 r = normalize(cross(v, vec3(0.0, 1.0, 0.0)));
-  vec2 ball = vec2(dot(n, -r), dot(n, cross(-r, v))) * vec2(1.0, -1.0) * 0.49 + 0.5;
+  vec2 ball = vec2(dot(n, -r), dot(n, cross(v, -r))) * 0.49 + 0.5;
   #ifdef SPHERE_MASK
   float shine = mask.b;
   #else
   float shine = 1.0;
   #endif
-  color += texture2D(tS, vec2(ball.x, 1.0 - ball.y)).rgb * spc * sv * shine;
+  vec3 mirrored = texture2D(tS, ball).rgb * spc;
+  #ifdef SPHERE_REPLACES
+  color = mix(color, mirrored, min(sv * shine, 1.0));
+  #else
+  // Se suma en luz lineal, como el juego: sumado en sRGB quemaría lo claro.
+  color = pow(pow(color, vec3(2.2)) + pow(mirrored * sv * shine, vec3(2.2)), vec3(1.0 / 2.2));
+  #endif
   #endif
   #ifdef EMISSION
   color = mix(color, col.rgb, clamp(mask.r * ev, 0.0, 1.0));
   #endif
-  #ifndef BLEND
-  opacity = 1.0;
+  #ifdef HAS_E
+  color += texture2D(tE, st(UVC, stC)).rgb * ek * ec;
   #endif
-  color *= kc * kv;
+  color *= mix(vec3(1.0), kc, kv);
+  #ifdef ADDITIVE
+  // Lo negro no suma luz ni debe tapar la página: el brillo pasa al alfa.
+  float glow = clamp(max(color.r, max(color.g, color.b)), 0.001, 1.0);
+  color /= glow;
+  opacity *= glow;
+  #endif
+  #ifdef BLEND
   gl_FragColor = vec4(color, opacity * al);
+  #else
+  gl_FragColor = vec4(color, 1.0);
+  #endif
 }`;
 
 const FIRE = `
 varying vec2 vUv0; varying vec2 vUv1; varying vec3 vN; varying vec3 vV;
 uniform sampler2D f0, f1, fl;
-uniform vec4 stF; uniform vec3 fb, fc; uniform float time;
+uniform vec4 stF0, stF1; uniform vec3 fb, fc;
 void main() {
-  float a = texture2D(f0, vUv0 * stF.xy + vec2(0.0, -time * 0.45)).r;
-  float b = texture2D(f1, vUv0 * stF.zw + vec2(0.0, -time * 0.7)).r;
-  float t = clamp(texture2D(fl, vUv0).r + (a + b - 1.0) * 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(mix(fb, fc, smoothstep(0.25, 0.75, t)), 1.0);
+  float a = texture2D(f0, vUv0 * stF0.xy + stF0.zw).r;
+  float b = texture2D(f1, vUv0 * stF1.xy + stF1.zw).r;
+  gl_FragColor = vec4(mix(fb, fc, min(texture2D(fl, vUv0).r + (a + b) * 0.7, 1.0)), 1.0);
 }`;
 
 const FIRE_MASK = `
 varying vec2 vUv0; varying vec2 vUv1; varying vec3 vN; varying vec3 vV;
-uniform sampler2D k0, k1; uniform vec2 stK; uniform float time, dv;
+uniform sampler2D k0, k1; uniform vec4 stK0, stK1; uniform float dv;
 void main() {
-  float a = texture2D(k0, UV0 * vec2(1.0, stK.x) + vec2(0.0, -time * 0.5)).r;
+  #ifdef PUFF
+  float a = textureLod(k0, UV0 * stK0.xy + stK0.zw, 0.0).r;
+  #else
+  float a = texture2D(k0, UV0 * stK0.xy + stK0.zw).r;
+  #endif
   #ifdef HAS_K1
-  float b = texture2D(k1, UV1 * vec2(1.0, stK.y)).r;
+  float b = texture2D(k1, UV1 * stK1.xy + stK1.zw).r;
   a = JOIN;
   #endif
   if (a < dv) discard;
   gl_FragColor = vec4(1.0);
 }`;
+
+const OFFSETS = { ColorUV: 'stC', Layer1UV: 'stL', Blend0UV: 'stF0', Blend1UV: 'stF1', Mask0UV: 'stK0', Mask1UV: 'stK1' };
+// El juego encoge las llamas de Cyndaquil, Quilava y Typhlosion; el render oficial las enseña.
+const ALWAYS_SHOWN = new Set(['CusAnimVis_pm0156_00_00_BodyBSkin']);
+const FLAME_BONES = { '0155_00_00': /Feeler/, '0156_00_00': /Hair|Tail/, '0157_00_00': /Feeler/ };
+const SCALARS = {
+  Layer1OverLerpValue: 'ol', EmissionMaskVal: 'ev', ConstantColorValue: 'kv', ConstantAlpha: 'al', L1AddColor0Val: 'av', SphereMapColorVal: 'sv', EmissionColorValue: 'ec',
+};
 
 const color = (hex, fallback) => {
   if (Array.isArray(hex)) return new Vector3(...hex);
@@ -151,15 +198,15 @@ const color = (hex, fallback) => {
 };
 const scaleOffset = ([, , sx = 1, sy = 1, ox = 0, oy = 0], u = 0, v = 0) => ({ value: { x: sx, y: sy, z: ox + u, w: oy + v, isVector4: true } });
 
-function buildMaterial(m, texture, time) {
+function buildMaterial(m, texture) {
   const common = { vertexShader: VERTEX };
   const flags = m.x ?? '';
   if (m.fb) {
     return new ShaderMaterial({
       ...common, fragmentShader: FIRE,
       uniforms: {
-        f0: texture(m.f0), f1: texture(m.f1), fl: texture(m.fl), time,
-        stF: { value: [m.f0u ?? 1, m.f0v ?? 1, m.f1u ?? 1, m.f1v ?? 1] }, fb: { value: color(m.fb, 'ffffff') }, fc: { value: color(m.fc, 'ffffff') },
+        f0: texture(m.f0), f1: texture(m.f1), fl: texture(m.fl),
+        stF0: scaleOffset([, , m.f0u, m.f0v]), stF1: scaleOffset([, , m.f1u, m.f1v]), fb: { value: color(m.fb, 'ffffff') }, fc: { value: color(m.fc, 'ffffff') },
       },
       stencilWrite: true, stencilRef: 1, stencilFunc: EqualStencilFunc, stencilZPass: KeepStencilOp,
     });
@@ -168,37 +215,43 @@ function buildMaterial(m, texture, time) {
     return new ShaderMaterial({
       ...common, fragmentShader: FIRE_MASK,
       defines: {
+        ...(flags.includes('V') && { PUFF: '1.5' }),
         UV0: flags.includes('1') ? 'vUv1' : 'vUv0', UV1: flags.includes('2') ? 'vUv1' : 'vUv0',
         ...(m.k1 && { HAS_K1: '', JOIN: flags.includes('*') ? 'a * b' : 'a + b - 0.5' }),
       },
-      uniforms: { k0: texture(m.k0), k1: texture(m.k1), stK: { value: new Vector2(m.k0v ?? 1, m.k1v ?? 1) }, dv: { value: m.dv ?? .5 }, time },
+      uniforms: { k0: texture(m.k0), k1: texture(m.k1), stK0: scaleOffset([, , 1, m.k0v]), stK1: scaleOffset([, , 1, m.k1v]), dv: { value: m.dv ?? .5 } },
       side: DoubleSide, colorWrite: false, depthWrite: false,
       stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp,
     });
   }
   const layered = m.l && flags.includes('L');
-  const blended = m.bm > 0 || flags.includes('A');
-  const defines = { UVC: m.ci ? 'vUv1' : 'vUv0', UVL: m.li ? 'vUv1' : 'vUv0' };
+  const blended = m.bm > 0;
+  const defines = {
+    UVC: m.ci ? 'vUv1' : 'vUv0', UVL: m.li ? 'vUv1' : 'vUv0', UVM: flags.includes('U') ? 'vUv1' : 'st(UVC, stC)',
+    TINT: flags.includes('W') ? 'vec3(1.0)' : 'col.rgb',
+  };
   const define = (name, on) => { if (on) defines[name] = ''; };
   define('HAS_C', m.c); define('HAS_L', layered); define('HAS_M', m.m); define('HAS_S', m.s);
-  define('MULTIPLY', m.mu); define('LAYER_ON_TOP', flags.includes('P')); define('BLEND', blended);
-  define('SPEC_MASK', m.m && flags.includes('S')); define('SPHERE_MASK', m.m && flags.includes('B')); define('EMISSION', m.m && flags.includes('E'));
+  define('MULTIPLY', m.mu); define('LAYER_ON_TOP', flags.includes('P')); define('SPHERE_REPLACES', flags.includes('M')); define('LAYER_INSIDE', m.bm > 0); define('ADDITIVE', m.bm === 2); define('BLEND', blended);
+  define('SPEC_MASK', m.m && flags.includes('S')); define('SPHERE_MASK', m.m && flags.includes('B')); define('EMISSION', m.m && flags.includes('E')); define('HAS_E', m.e && flags.includes('C'));
   return new ShaderMaterial({
     ...common, fragmentShader: FRAGMENT, defines,
     uniforms: {
-      tC: texture(m.c), tL: texture(m.l), tM: texture(m.m), tS: texture(m.s), light: { value: LIGHT },
-      stC: scaleOffset(m.c ?? [], m.bu, m.bv), stL: scaleOffset(m.l ?? [], m.lu, m.lv), stM: scaleOffset(m.m ?? []),
+      tC: texture(m.c), tL: texture(m.l), tM: texture(m.m), tS: texture(m.s), tE: texture(m.e), light: { value: LIGHT },
+      stC: scaleOffset(m.c ?? [], m.bu, m.bv), stL: scaleOffset(m.l ?? [], m.lu, m.lv),
       k: { value: color(m.k, 'ffffff') }, sd: { value: color(m.sd, 'cccccc') }, kc: { value: color(m.kc, 'ffffff') },
       lk: { value: color(m.lk, 'ffffff') }, ls: { value: color(m.ls, 'ffffff') },
-      sc: { value: color(m.sc, 'ffffff') }, spc: { value: color(m.spc, 'ffffff') },
+      sc: { value: color(m.sc, 'ffffff') }, spc: { value: color(m.spc, 'ffffff') }, la: { value: color(m.la, 'ffffff') }, ek: { value: color(m.ek, '000000') },
       al: { value: m.al ?? 1 }, kv: { value: m.kv ?? 1 }, ol: { value: m.ol ?? 1 }, sp: { value: m.sp ?? 6 },
-      ss: { value: m.ss ?? .25 }, sv: { value: m.sv ?? 1 }, ev: { value: m.ev ?? 1 },
+      ss: { value: m.ss ?? .25 }, sv: { value: m.sv ?? 1 }, ev: { value: m.ev ?? 1 }, av: { value: m.av ?? 0 }, ec: { value: m.ec ?? 0 },
     },
     side: [DoubleSide, BackSide, FrontSide][m.cu ?? 2],
     transparent: blended, depthWrite: !blended && m.zw !== 0,
     ...(blended && {
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor,
       blendDst: m.bm === 2 ? OneFactor : OneMinusSrcAlphaFactor,
+      // El lienzo es transparente: el alfa se acumula aparte o lo translúcido se aclara contra el fondo.
+      blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
     }),
   });
 }
@@ -218,44 +271,54 @@ function eulerToQuaternions(degrees) {
   return out;
 }
 
-function parseClip(text, bones, name) {
-  const duration = +/m_StopTime: (\S+)/.exec(text)[1];
-  const tracks = [];
-  for (const [kind, size, sign, Track, property] of [
-    ['Rotation', 4, [1, -1, -1, 1], QuaternionKeyframeTrack, 'quaternion'],
-    ['Euler', 3, [1, 1, 1], QuaternionKeyframeTrack, 'quaternion'],
-    ['Position', 3, [-1, 1, 1], VectorKeyframeTrack, 'position'],
-    ['Scale', 3, [1, 1, 1], VectorKeyframeTrack, 'scale'],
-  ]) {
+const CURVES = {
+  Rotation: [4, [1, -1, -1, 1], QuaternionKeyframeTrack, 'quaternion'],
+  Euler: [3, [1, 1, 1], QuaternionKeyframeTrack, 'quaternion'],
+  Position: [3, [-1, 1, 1], VectorKeyframeTrack, 'position'],
+  Scale: [3, [1, 1, 1], VectorKeyframeTrack, 'scale'],
+};
+
+function parseClip(text) {
+  const curves = [];
+  for (const kind in CURVES) {
     const start = text.indexOf(`\n  m_${kind}Curves:\n`);
     if (start < 0) continue;
     const next = text.slice(start + 5).search(/\n  m_\w+:/);
     for (const block of text.slice(start, start + 5 + next).split('\n  - curve:').slice(1)) {
-      const bone = bones.get(/\n    path: (.*)/.exec(block)?.[1].split('/').pop());
-      if (!bone) continue;
+      const bone = /\n    path: (.*)/.exec(block)?.[1].split('/').pop();
       const keys = block.split('- serializedVersion: 3').slice(1).map(k => {
         const field = f => numbers(new RegExp(`${f}: \\{(.*)\\}`).exec(k)[1].replace(/[xyzw]:/g, ''));
         const slope = f => (/Infinity/.test(new RegExp(`${f}: \\{(.*)\\}`).exec(k)[1]) ? null : field(f));
         return { t: +/time: (\S+)/.exec(k)[1], v: field('value'), i: slope('inSlope'), o: slope('outSlope') };
       });
-      const count = keys.length > 1 ? Math.max(2, Math.round(duration * FPS) + 1) : 1;
-      const times = new Float32Array(count), values = new Float32Array(count * size);
-      for (let f = 0, seg = 0; f < count; f++) {
-        const t = times[f] = count > 1 ? f / (count - 1) * duration : 0;
-        while (seg < keys.length - 2 && t > keys[seg + 1].t) seg++;
-        const a = keys[seg], b = keys[seg + 1];
-        const d = b ? b.t - a.t : 0, s = d ? Math.min(1, Math.max(0, (t - a.t) / d)) : 0, s2 = s * s, s3 = s2 * s;
-        let norm = 0;
-        for (let c = 0; c < size; c++) {
-          const x = !b || !a.o || !b.i ? a.v[c]
-            : (2 * s3 - 3 * s2 + 1) * a.v[c] + (s3 - 2 * s2 + s) * d * a.o[c] + (3 * s2 - 2 * s3) * b.v[c] + (s3 - s2) * d * b.i[c];
-          values[f * size + c] = x * sign[c];
-          norm += x * x;
-        }
-        if (size === 4) for (let c = 0; c < 4; c++) values[f * 4 + c] /= Math.sqrt(norm) || 1;
-      }
-      tracks.push(new Track(`${bone.uuid}.${property}`, times, kind === 'Euler' ? eulerToQuaternions(values) : values));
+      curves.push({ kind, bone, keys });
     }
+  }
+  return { duration: +/m_StopTime: (\S+)/.exec(text)[1], curves };
+}
+
+function buildClip({ duration, curves }, bones, name) {
+  const tracks = [];
+  for (const { kind, bone, keys } of curves) {
+    const node = bones.get(bone), [size, sign, Track, property] = CURVES[kind];
+    if (!node) continue;
+    const count = keys.length > 1 ? Math.max(2, Math.round(duration * FPS) + 1) : 1;
+    const times = new Float32Array(count), values = new Float32Array(count * size);
+    for (let f = 0, seg = 0; f < count; f++) {
+      const t = times[f] = count > 1 ? f / (count - 1) * duration : 0;
+      while (seg < keys.length - 2 && t > keys[seg + 1].t) seg++;
+      const a = keys[seg], b = keys[seg + 1];
+      const d = b ? b.t - a.t : 0, s = d ? Math.min(1, Math.max(0, (t - a.t) / d)) : 0, s2 = s * s, s3 = s2 * s;
+      let norm = 0;
+      for (let c = 0; c < size; c++) {
+        const x = !b || !a.o || !b.i ? a.v[c]
+          : (2 * s3 - 3 * s2 + 1) * a.v[c] + (s3 - 2 * s2 + s) * d * a.o[c] + (3 * s2 - 2 * s3) * b.v[c] + (s3 - s2) * d * b.i[c];
+        values[f * size + c] = x * sign[c];
+        norm += x * x;
+      }
+      if (size === 4) for (let c = 0; c < 4; c++) values[f * 4 + c] /= Math.sqrt(norm) || 1;
+    }
+    tracks.push(new Track(`${node.uuid}.${property}`, times, kind === 'Euler' ? eulerToQuaternions(values) : values));
   }
   return new AnimationClip(name, duration, tracks);
 }
@@ -263,37 +326,26 @@ function parseClip(text, bones, name) {
 /* ---------- Carga ---------- */
 
 const manifests = {};
-export const manifest = gen => manifests[gen] ??= fetch(`data/m${gen}.json`).then(r => r.json()).catch(e => { delete manifests[gen]; throw e; });
+const manifest = gen => manifests[gen] ??= fetch(`data/m${gen}.json`).then(r => r.json()).catch(e => { delete manifests[gen]; throw e; });
 
 function unityFolder(folders, model) {
   const [bundle, inner = bundle] = folders[model].split('/');
   return `${UNITY}Mitake${bundle}/Assets/sandbox/models/${inner}/pm${model}/fbx/`;
 }
 
-const glbPath = (gen, key, suffix = '') => `${GLB}Pokemon (Generation ${gen})/pm${key}${suffix}.glb`;
+const glbPath = (gen, key) => `${GLB}Pokemon (Generation ${gen})/pm${key}.glb`;
 const texturePath = (folders, name) => name.includes('/') ? `${UNITY}${name}.png` : `${unityFolder(folders, name.slice(2, 12))}textures/${name}.png`;
 const clipPath = (folders, key, code) => `${unityFolder(folders, key)}ac/pm${key}_${CLIPS[code]}.anim`;
 
-/** Todos los archivos que puede pedir la ficha de un modelo. */
-export async function modelPaths(gen, key) {
-  const { f: folders, v } = await manifest(gen), info = v[key];
-  if (!info) return [];
-  const values = [info.m, info.r ?? {}].flatMap(Object.values).flatMap(m => Object.values(m ?? {}));
-  return [
-    glbPath(gen, key), ...(info.r ? [glbPath(gen, key, '_rare')] : []),
-    ...values.filter(x => typeof x?.[0] === 'string' && Array.isArray(x)).map(([name]) => texturePath(folders, name)),
-    ...[...info.a ?? ''].map(code => clipPath(folders, key, code)),
-  ];
-}
-
+const isPacked = (response, kind) => +response.headers.get('x-kind') === kind;
 const loader = new GLTFLoader();
 
 async function loadModel(gen, key, rare, renderer, signal) {
   const { f: folders, v } = await manifest(gen);
   const info = v[key];
   if (!info) throw new Error(`Sin modelo: ${key}`);
-  const suffix = rare && info.r ? '_rare' : '';
-  const data = await (await fetchFile(glbPath(gen, key, suffix), signal)).arrayBuffer();
+  const file = await fetchFile(glbPath(gen, key), signal);
+  const data = await (isPacked(file, MESH) ? readMesh(file) : file.arrayBuffer());
   const gltf = await loader.parseAsync(data, '');
   const time = { value: 0 }, textures = new Map(), pending = [];
 
@@ -321,44 +373,67 @@ async function loadModel(gen, key, rare, renderer, signal) {
     bones.set(o.userData.name ?? o.name, o);
     if (o.isMesh) meshes.push(o);
   });
+  const starry = Object.values(info.m).some(m => m.fb && !m.f0);
   for (const mesh of meshes) {
-    const name = mesh.material.name.replace(/_rare$/, '').replace(`pm${key}-`, '');
+    const name = mesh.material.name.replace(`pm${key}-`, '');
     if (!materials.has(name)) {
       const m = { ...info.m[name], ...(rare && info.r?.[name]) };
       for (const p in m) if (m[p] === null) delete m[p];
-      materials.set(name, [buildMaterial(m, texture, time), m]);
+      materials.set(name, [buildMaterial(m, texture), m]);
     }
     const [material, m] = materials.get(name);
     mesh.material = material;
     mesh.frustumCulled = false;
-    mesh.renderOrder = m.k0 ? 1 : m.f0 ? 2 : material.transparent ? 3 : 0;
+    // Las estrellas de Cosmog están dentro de la nube: su máscara va antes que el cuerpo.
+    mesh.renderOrder = m.k0 ? (starry ? -1 : 1) : m.fb ? 2 : material.transparent ? 3 : 0;
     if (!mesh.geometry.attributes.uv1) mesh.geometry.setAttribute('uv1', mesh.geometry.attributes.uv);
   }
 
   // Nodos especiales del modelo: su posición no mueve nada, indica fotograma de ojos/boca o si una pieza se ve.
-  const drivers = [];
+  const drivers = [], moved = new Set();
   bones.forEach((node, name) => {
-    const uv = /^CusAnimMat_(.+)_UV_(\w+)Translate$/.exec(name);
-    if (uv) {
-      const uniform = { ColorUV: 'stC', Layer1UV: 'stL' }[uv[2]];
-      for (const [id, [material]] of materials) {
-        const target = (id === uv[1] || id.replace(/\d+$/, '') === uv[1]) && material.uniforms[uniform]?.value;
+    const [, material, axes, uv, axis, scalar] = /^CusAnimMat_(.+)_(UV|U|V|F)_(?:(\w+UV)Translate([UV]?)|(\w+))$/.exec(name.replace(/_Trans([UV]?)$/, '_Mask0UVTranslate$1')) ?? [];
+    if (material) {
+      const uniform = OFFSETS[uv] ?? SCALARS[scalar];
+      for (const [id, [{ uniforms, defines }]] of materials) {
+        const target = (id === material || id.replace(/\d+$/, '') === material) && uniforms[uniform];
         if (!target) continue;
-        const { z, w } = target;
-        drivers.push(() => { target.z = z + node.position.x * 100; target.w = w + node.position.y * 100; });
+        moved.add(target);
+        if (scalar) {
+          node.position.x = target.value / 100;
+          drivers.push(() => { target.value = node.position.x * 100; });
+          continue;
+        }
+        const { value } = target, { z, w } = value, along = axis || axes;
+        // Las volutas son una hoja de 8 dibujos: se salta de uno a otro, sin pasar por medio.
+        const cell = defines?.PUFF ? u => Math.round(u * 8) / 8 : u => u;
+        if (along !== 'V') drivers.push(() => { value.z = z + cell(node.position.x * 100); });
+        if (along !== 'U') drivers.push(() => { value.w = w + node.position[along === 'V' ? 'x' : 'y'] * 100; });
       }
-    } else if (name.startsWith('CusAnimVis_') && !node.parent.name.startsWith('CusAnimVis_')) drivers.push(() => { node.visible = Math.abs(node.position.x) > .005; });
+    } else if (name.startsWith('CusAnimVis_') && !node.parent.name.startsWith('CusAnimVis_')) drivers.push(() => { node.visible = ALWAYS_SHOWN.has(name) || Math.abs(node.position.x) > .005; });
   });
 
+  for (const [{ uniforms }] of materials.values()) {
+    for (const [name, speed] of [['stF0', .45], ['stF1', .7], ['stK0', .5]]) {
+      const target = uniforms[name];
+      if (target && !moved.has(target)) drivers.push(() => { target.value.w = -time.value * speed; });
+    }
+  }
+
   const clip = async code => {
-    const text = await (await fetchFile(clipPath(folders, key, code), signal)).text();
-    return parseClip(text, bones, code);
+    const file = await fetchFile(clipPath(folders, key, code), signal);
+    const parsed = await (isPacked(file, CLIP) ? readClip(file) : file.text().then(parseClip));
+    parsed.curves = parsed.curves.filter(c => c.kind !== 'Scale' || !FLAME_BONES[key]?.test(c.bone));
+    return buildClip(parsed, bones, code);
   };
   const actions = info.a ?? '';
   const idleCode = actions.includes('w') ? 'w' : actions.includes('l') ? 'l' : null;
-  const [idle] = await Promise.all([idleCode ? clip(idleCode).catch(() => null) : null, ...pending]);
+  const [idle, loop] = await Promise.all([idleCode, idleCode === 'w' && actions.includes('l') && 'l'].map(code => code ? clip(code).catch(() => null) : null).concat(pending));
+  // El bucle (fuego, humo, alas) suena siempre por encima: los demás clips no tocan sus nodos.
+  const looped = new Set(loop?.tracks.map(t => t.name));
+  const underLoop = c => { if (c) c.tracks = c.tracks.filter(t => !looped.has(t.name)); return c; };
   return {
-    root: gltf.scene, time, idle, clip, drive: () => drivers.forEach(d => d()), moves: [...actions].filter(c => 'rbt'.includes(c)),
+    root: gltf.scene, time, idle: underLoop(idle), loop, clip: code => clip(code).then(underLoop), drive: () => drivers.forEach(d => d()), moves: [...actions].filter(c => 'rbt'.includes(c)),
     dispose() {
       for (const mesh of meshes) { mesh.geometry.dispose(); mesh.skeleton?.dispose(); }
       for (const [material] of materials.values()) material.dispose();
@@ -369,7 +444,7 @@ async function loadModel(gen, key, rare, renderer, signal) {
 
 /* ---------- Visor ---------- */
 
-const YAW = .42;
+const YAW = .42, FILL = .94;
 
 // Persona de 1,70 m hecha con cápsulas, en metros y con los pies en el suelo.
 function buildPerson() {
@@ -423,21 +498,22 @@ export function createViewer(canvas) {
 
   // Mide la silueta vista desde la cámara inicial en varios momentos del reposo: así nada se sale al aletear.
   function frameModel() {
-    const silhouette = new Box3(), point = new Vector3(), up = new Vector3(0, 1, 0);
+    const silhouette = new Box3(), points = [], point = new Vector3(), up = new Vector3(0, 1, 0);
     stage.scale.setScalar(1);
     stage.position.set(0, 0, 0);
     model.root.scale.setScalar(1);
     if (person) person.visible = false;
-    const samples = model.idle ? 6 : 1;
+    const samples = model.idle ? 12 : 1;
     for (let i = 0; i < samples; i++) {
       mixer.setTime(model.idle ? model.idle.duration * i / samples : 0);
       model.drive();
       stage.updateMatrixWorld(true);
       model.root.traverseVisible(o => {
-        if (!o.isMesh) return;
-        const { count } = o.geometry.attributes.position, step = Math.ceil(count / 1500);
+        if (!o.isMesh || o.renderOrder === 2) return;
+        const { count } = o.geometry.attributes.position, step = Math.ceil(count / 600);
         for (let v = 0; v < count; v += step) {
           silhouette.expandByPoint(o.getVertexPosition(v, point).applyMatrix4(o.matrixWorld).applyAxisAngle(up, -YAW));
+          points.push(point.clone());
         }
       });
     }
@@ -448,18 +524,33 @@ export function createViewer(canvas) {
       model.root.scale.setScalar(real);
       silhouette.min.multiplyScalar(real);
       silhouette.max.multiplyScalar(real);
+      for (const p of points) p.multiplyScalar(real);
       if (!person) stage.add(person = buildPerson());
       person.visible = true;
       const left = silhouette.min.x - PERSON.width * .5 - (silhouette.max.x - silhouette.min.x) * .08 - .1, depth = (silhouette.min.z + silhouette.max.z) / 2;
       person.position.set(left, 0, depth).applyAxisAngle(up, YAW);
       person.rotation.y = YAW;
-      silhouette.expandByPoint(point.set(left - PERSON.width / 2, 0, depth)).expandByPoint(point.set(left, PERSON.height, depth));
+      points.push(new Vector3(left - PERSON.width / 2, 0, depth), new Vector3(left, PERSON.height, depth));
+      silhouette.setFromPoints(points);
     }
-    const size = silhouette.getSize(new Vector3()), center = silhouette.getCenter(new Vector3()).applyAxisAngle(up, YAW);
-    const span = Math.max(size.y, size.x / camera.aspect) * 1.04 || 1;
-    stage.scale.setScalar(1 / span);
-    stage.position.copy(center).multiplyScalar(-1 / span);
-    const distance = .62 / Math.tan(camera.fov * Math.PI / 360);
+    const center = silhouette.getCenter(new Vector3()), size = silhouette.getSize(new Vector3());
+    const slope = Math.tan(camera.fov * Math.PI / 360), distance = .56 / slope, pitch = Math.atan(.16);
+    const across = slope * camera.aspect, [sin, cos] = [Math.sin(pitch), Math.cos(pitch)];
+    let scale = 1 / (Math.max(size.y, size.x / camera.aspect) || 1);
+    // Con perspectiva lo cercano se ve mayor: se ajusta sobre los puntos ya proyectados.
+    for (let pass = 0; pass < 5; pass++) {
+      let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+      for (const p of points) {
+        const x = p.x - center.x, y = p.y - center.y, z = p.z - center.z, depth = distance / scale - y * sin - z * cos;
+        const h = x / depth / across, k = (y * cos - z * sin) / depth / slope;
+        left = Math.min(left, h); right = Math.max(right, h); low = Math.min(low, k); high = Math.max(high, k);
+      }
+      center.x += (left + right) / 2 * across * distance / scale;
+      center.y += (low + high) / 2 * slope * distance / scale / cos;
+      scale *= FILL / Math.max((right - left) / 2, (high - low) / 2, .001);
+    }
+    stage.scale.setScalar(scale);
+    stage.position.copy(center.applyAxisAngle(up, YAW)).multiplyScalar(-scale);
     camera.position.set(Math.sin(YAW), .16, Math.cos(YAW)).normalize().multiplyScalar(distance);
     controls.target.set(0, 0, 0);
     Object.assign(controls, { minDistance: distance * .45, maxDistance: distance * 1.5 });
@@ -494,6 +585,7 @@ export function createViewer(canvas) {
       stage.add(model.root);
       mixer = new AnimationMixer(model.root);
       if (model.idle) idleAction = mixer.clipAction(model.idle).play();
+      if (model.loop) mixer.clipAction(model.loop).play();
       resize();
       frameModel();
       if (!frame) frame = requestAnimationFrame(tick);
