@@ -251,3 +251,5 @@ body:not([data-tab=pokedex]) .fab, .editing .fab { transform: translateY(160px);
   #state > span { padding: 0 10px; font-size: 14px; }
   .actions:has(#batchCount) button { padding: 0 10px; }
 }
+#key { width: 100%; height: 46px; margin-top: 12px; padding: 0 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 9%, #fff); outline-color: var(--accent); font-size: 16px; user-select: text; }
+#forgetkey { display: block; margin: 12px auto 0; text-decoration: underline; }

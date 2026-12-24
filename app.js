@@ -61,6 +61,8 @@ const have = Object.fromEntries(KINDS.map(k => [k, new Set(saved[k])]));
 let lastBackup = saved.backup ?? 0;
 const undoStack = [];
 const snapshot = () => ({ own: [...have.own], shiny: [...have.shiny] });
+// Pide que Android no borre la colección ni el paquete cuando falte espacio.
+navigator.storage?.persist?.();
 const save = () => localStorage.setItem(STORE, JSON.stringify({ v: 1, ...Object.fromEntries(KINDS.map(k => [k, [...have[k]]])), backup: lastBackup }));
 const remember = () => { undoStack.push(snapshot()); if (undoStack.length > 50) undoStack.shift(); };
 
@@ -492,53 +494,85 @@ $('#progreso').addEventListener('click', async e => {
   else if (b.dataset.ring) { ui.mode = b.dataset.ring; showInGrid({ status: 'have' }); }
   else if ('here' in b.dataset) have.games.size ? (ui.mode = 'own', showInGrid({ status: 'here' })) : go('juegos');
   else if (b.id === 'choosepack') $('#packfile').click();
+  else if (b.id === 'downloadpack') downloadPack();
+  else if (b.id === 'pausepack') downloader?.pause();
+  else if (b.id === 'forgetkey') { localStorage.removeItem(KEY); renderPack(); }
   else if (b.id === 'export') exportBackup();
   else if (b.id === 'import') $('#file').click();
   else if (b.id === 'install') { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; renderProgress(); }
 });
 
 // ---------- Paquete con todo el contenido ----------
-let installing = null;
+// La clave va aparte de la colección para que no acabe en la copia de seguridad.
+const KEY = 'vitrina-clave';
+let installing = null, downloader = null;
 const amount = bytes => (bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toLocaleString('es', { maximumFractionDigits: 1 })} GB`);
 async function renderPack() {
   const box = $('#pack');
   if (!box) return;
   if (installing !== null) {
-    box.innerHTML = `<p class="fine">Guardando, ${Math.round(installing * 100)} %. Deja la app abierta.</p><span class="bar big"><i style="width:${installing * 100}%"></i></span>`;
+    if (!box.querySelector('.big')) box.innerHTML = `<p class="fine"></p><span class="bar big"><i></i></span>${downloader ? '<div class="actions"><button id="pausepack">Pausar</button></div>' : ''}`;
+    box.querySelector('p').textContent = `${downloader ? 'Descargando' : 'Guardando'}, ${Math.round(installing * 100)} %. Deja la app abierta.`;
+    box.querySelector('i').style.width = `${installing * 100}%`;
     return;
   }
-  const { installed } = await import('./pack.js'), size = await installed();
+  const { installed, partial } = await import('./pack.js'), [size, half] = await Promise.all([installed(), partial()]);
   if (installing !== null) return;
+  const key = localStorage.getItem(KEY), solid = size && !half ? '' : ' class="solid"';
   box.innerHTML = `<p class="fine">${size ? `Todo está en el móvil (${amount(size)}): imágenes, 3D, gritos y portadas. No se pide nada a ninguna web.`
-    : 'Elige el archivo vitrina.pack y la app dejará de pedir imágenes, 3D, gritos y portadas a otras webs.'}</p>
-    <div class="actions"><button id="choosepack"${size ? '' : ' class="solid"'}>${size ? 'Cambiar paquete' : 'Elegir paquete'}</button></div>`;
+    : 'Descarga las imágenes, el 3D, los gritos y las portadas de golpe (459 MB, mejor con wifi) y la app dejará de pedirlos a otras webs.'}</p>
+    ${half ? `<p class="fine">Hay una descarga a medias: ${amount(half)} guardados.</p>` : ''}
+    ${key ? '' : `<form id="keyform"><input id="key" type="password" autocomplete="off" placeholder="Clave de GitHub" aria-label="Clave de GitHub"></form>
+      <p class="fine">Solo se pide una vez y se queda en este móvil.</p>`}
+    <div class="actions"><button id="choosepack">Elegir archivo</button><button id="downloadpack"${solid}>${half ? 'Seguir' : size ? 'Volver a descargar' : 'Descargar todo'}</button></div>
+    ${key ? '<button class="fine" id="forgetkey">Olvidar la clave</button>' : ''}`;
 }
-$('#packfile').addEventListener('change', async ({ target }) => {
-  const file = target.files[0];
-  target.value = '';
-  if (!file) return;
+/** Muestra el avance de `task`, que deja el paquete en su sitio, y pide al service worker que lo use. */
+async function installWith(task) {
   const worker = navigator.serviceWorker?.controller;
   if (!worker) return toast('Cierra la app y vuelve a abrirla para guardar el paquete');
   installing = 0;
-  renderPack();
   const awake = await navigator.wakeLock?.request('screen').catch(() => null);
   let painted = 0, text = 'Todo guardado en el móvil';
   try {
-    const { install } = await import('./pack.js');
-    await install(file, (done, total) => {
+    const running = task((done, total) => {
       installing = done / total;
       if (performance.now() - painted > 200) { painted = performance.now(); renderPack(); }
     });
+    renderPack();
+    await running;
     const { port1, port2 } = new MessageChannel(), ready = new Promise(done => { port1.onmessage = done; });
     worker.postMessage('pack', [port2]);
     await ready;
     await caches.delete('vitrina-media');
   } catch (e) { text = e.name === 'QuotaExceededError' ? 'No queda espacio en el móvil' : e.message; }
-  installing = null;
+  installing = downloader = null;
   awake?.release();
   renderPack();
   toast(text);
+}
+$('#packfile').addEventListener('change', ({ target }) => {
+  const file = target.files[0];
+  target.value = '';
+  if (file) installWith(async onProgress => (await import('./pack.js')).install(file, onProgress));
 });
+function downloadPack() {
+  const key = localStorage.getItem(KEY) ?? $('#key').value.trim();
+  if (!key) { $('#key').focus(); return toast('Pega primero la clave de GitHub'); }
+  installWith(onProgress => new Promise((done, failed) => {
+    const worker = new Worker('download.js'), end = (settle, value) => { worker.terminate(); settle(value); };
+    downloader = { pause: () => end(failed, new Error('Descarga en pausa')) };
+    worker.onmessage = ({ data }) => {
+      if (data.error) return end(failed, new Error(data.error));
+      localStorage.setItem(KEY, key);
+      if (data.ready) end(done);
+      else onProgress(data.done, data.total);
+    };
+    worker.onerror = () => end(failed, new Error('No se ha podido descargar'));
+    worker.postMessage(key);
+  }));
+}
+$('#progreso').addEventListener('submit', e => { e.preventDefault(); downloadPack(); });
 
 async function exportBackup() {
   const name = `vitrina-${new Date().toISOString().slice(0, 10)}.json`;

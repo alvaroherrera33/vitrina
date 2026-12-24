@@ -76,3 +76,8 @@ export async function install(file, onProgress) {
 
 /** Tamaño del paquete instalado, o 0. */
 export const installed = () => navigator.storage.getDirectory().then(d => d.getFileHandle(FILE)).then(h => h.getFile()).then(f => f.size).catch(() => 0);
+/** Bytes ya guardados de una descarga sin terminar, o 0. */
+export async function partial() {
+  for await (const [name, handle] of (await navigator.storage.getDirectory()).entries()) if (name.endsWith('.part')) return (await handle.getFile()).size;
+  return 0;
+}
