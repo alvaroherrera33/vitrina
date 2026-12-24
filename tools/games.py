@@ -12,6 +12,11 @@ SCARLET = {207, 472, 246, 247, 248, 408, 409, 425, 426, 434, 435, 633, 634, 635,
 VIOLET = {190, 424, 200, 429, 316, 317, 371, 372, 373, 410, 411, 692, 693, 766, 877, 885, 886, 887, 875, 937, 990, 991, 992, 993, 994, 995, 1006, 1008,
           1010, 1022, 1023}
 GEN4_EVENTS = {251, 386, 489, 490, 491, 492, 493}
+# Lo que no ha salido en Pokémon GO a 17-12-2026: onemorecatch.site. Las formas, por los gráficos que incluye el juego.
+GO_MISSING = {489, 490, 493, 746, 772, 773, 801, 833, 834, 868, 869, 871, 875, 878, 879, 880, 881, 882, 883, 896, 897, 898, 902, 951, 952, 953,
+              954, 963, 964, 967, 976, 981, 984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008,
+              1009, 1010, 1014, 1015, 1016, 1017, 1018, 1020, 1021, 1022, 1023, 1024, 1025}
+GO_MISSING_FORMS = {'floette-eternal', 'magearna-original', 'vivillon-fancy', 'vivillon-poke-ball', 'zarude-dada', 'ursaluna-bloodmoon'}
 NO_EGGS = '15'
 
 # id, nombre, generación, consola, colores, versiones con encuentros, dex regional, dex que sustituye a los encuentros, exclusivos del otro, añadidos, juego base
@@ -59,6 +64,7 @@ GAMES = [
     ('violet-dlc', 'Púrpura: El tesoro oculto del Área Cero', 9, 'Nintendo Switch', '6b2f86', dict(dex=[32, 33], minus=SCARLET, of='violet')),
     ('legends-za', 'Leyendas: Z-A', 9, 'Nintendo Switch', '2fa866', dict(dex=[34])),
     ('legends-za-dlc', 'Leyendas: Z-A - Megadimensión', 9, 'Nintendo Switch', '6a55c9', dict(dex=[35], of='legends-za')),
+    ('go', 'Pokémon GO', 0, 'Móvil', '2f7fd6', dict(span=1025, minus=GO_MISSING)),
 ]
 
 GB = 'Nintendo_-_Game_Boy@dfc8360a9729d3297782152e9b429427e7f0665d'
@@ -76,6 +82,11 @@ def gametdb(path):
     return f'https://art.gametdb.com/{path}.jpg'
 
 
+def wikidex(path):
+    path = quote(path)
+    return f"https://images.wikidexcdn.net/mwuploads/wikidex/thumb/{path}/400px-{path.rsplit('/', 1)[1]}"
+
+
 COVERS = {
     'red': boxart(GB, 'Pokemon - Edicion Roja (Spain) (SGB Enhanced)'),
     'blue': boxart(GB, 'Pokemon - Edicion Azul (Spain) (SGB Enhanced)'),
@@ -90,7 +101,7 @@ COVERS = {
     'leafgreen': boxart(GBA, 'Pokemon - Edicion Verde Hoja (Spain)'),
     'diamond': boxart(DS, 'Pokemon - Edicion Diamante (Spain) (Rev 5)'),
     'pearl': gametdb('ds/coverM/ES/APAS'),
-    'platinum': gametdb('ds/coverHQ/ES/CPUS'),
+    'platinum': wikidex('f/f4/latest/20211108120853/Carátula_Pokémon_Platino_(ESP).png'),
     'heartgold': boxart(DS, 'Pokemon - Edicion Oro HeartGold (Spain)'),
     'soulsilver': boxart(DS, 'Pokemon - Edicion Plata SoulSilver (Spain)'),
     'black': boxart(DS, 'Pokemon - Edicion Negra (Spain) (NDSi Enhanced)'),
@@ -99,27 +110,28 @@ COVERS = {
     'white-2': boxart(DS, 'Pokemon - Edicion Blanca 2 (Spain) (NDSi Enhanced)'),
     'x': boxart(N3DS, 'Pokemon X (Europe) (En,Ja,Fr,De,Es,It,Ko)'),
     'y': boxart(N3DS, 'Pokemon Y (Europe) (En,Ja,Fr,De,Es,It,Ko)'),
-    'omega-ruby': boxart(N3DS, 'Pokemon Omega Ruby (Europe) (En,Ja,Fr,De,Es,It,Ko) (Rev 2)'),
-    'alpha-sapphire': boxart(N3DS, 'Pokemon Alpha Sapphire (Europe) (En,Ja,Fr,De,Es,It,Ko) (Rev 2)'),
-    'sun': boxart(N3DS, 'Pokemon Sun (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
-    'moon': boxart(N3DS, 'Pokemon Moon (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
-    'ultra-sun': boxart(N3DS, 'Pokemon Ultra Sun (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
-    'ultra-moon': boxart(N3DS, 'Pokemon Ultra Moon (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
-    'lets-go-pikachu': gametdb('switch/coverHQ/EN/ADW2A'),
-    'lets-go-eevee': gametdb('switch/coverHQ/EN/ADW3A'),
+    'omega-ruby': wikidex('5/5d/latest/20150827182103/Carátula_Pokémon_Rubí_Omega.png'),
+    'alpha-sapphire': wikidex('a/a6/latest/20150827181525/Carátula_Pokémon_Zafiro_Alfa.png'),
+    'sun': wikidex('9/9b/latest/20160906014708/Carátula_Pokémon_Sol.png'),
+    'moon': wikidex('7/73/latest/20160906014824/Carátula_Pokémon_Luna.png'),
+    'ultra-sun': wikidex('7/71/latest/20170823154238/Carátula_Pokémon_Ultrasol.png'),
+    'ultra-moon': wikidex('f/fb/latest/20170823154054/Carátula_Pokémon_Ultraluna.png'),
+    'lets-go-pikachu': wikidex("b/b3/latest/20180530021112/Carátula_Pokémon_Let's_Go_Pikachu.png"),
+    'lets-go-eevee': wikidex("d/d4/latest/20180530021237/Carátula_Pokémon_Let's_Go_Eevee.png"),
     'sword': gametdb('switch/coverHQ/ES/ALZAA'),
     'sword-pass': gametdb('switch/coverM/US/ALZAD'),
     'shield': gametdb('switch/coverM/ES/ALZBA'),
     'shield-pass': gametdb('switch/coverM/US/ALZBC'),
-    'brilliant-diamond': gametdb('switch/coverHQ/EN/AX7QA'),
-    'shining-pearl': gametdb('switch/coverHQ/EN/AX7RA'),
-    'legends-arceus': gametdb('switch/coverHQ/US/AW7KA'),
-    'scarlet': gametdb('switch/coverHQ/US/ALZXA'),
-    'scarlet-dlc': gametdb('switch/coverHQ/US/ALZXG'),
-    'violet': gametdb('switch/coverHQ/EN/ALZYA'),
-    'violet-dlc': gametdb('switch/coverHQ/US/ALZYG'),
-    'legends-za': gametdb('switch/coverHQ/ES/ALZLA'),
-    'legends-za-dlc': gametdb('switch/coverHQ/ES/ALZLA'),
+    'brilliant-diamond': wikidex('1/12/latest/20210526132424/Carátula_Pokémon_Diamante_Brillante.png'),
+    'shining-pearl': wikidex('1/13/latest/20210526132407/Carátula_Pokémon_Perla_Reluciente.png'),
+    'legends-arceus': wikidex('d/d7/latest/20210526132431/Carátula_Leyendas_Pokémon_Arceus.png'),
+    'scarlet': wikidex('d/d5/latest/20220601144723/Carátula_Pokémon_Escarlata.png'),
+    'scarlet-dlc': wikidex('8/8d/latest/20230926212813/Pokémon_Escarlata_+_El_tesoro_oculto_del_Área_Cero.png'),
+    'violet': wikidex('3/31/latest/20220601144858/Carátula_Pokémon_Púrpura.png'),
+    'violet-dlc': wikidex('d/db/latest/20230926212823/Pokémon_Púrpura_+_El_tesoro_oculto_del_Área_Cero.png'),
+    'legends-za': wikidex('e/e9/latest/20250528133349/Carátula_Leyendas_Pokémon_Z-A_(Switch).png'),
+    'legends-za-dlc': wikidex('f/fa/latest/20250912182757/Ilustración_Leyendas_Pokémon_Z-A_Megadimensión.png'),
+    'go': wikidex('b/b7/latest/20160706232545/Icono_Pokémon_GO.png'),
 }
 NO_BREEDING = {'lets-go-pikachu', 'lets-go-eevee'}
 REGIONAL_HOME = {
@@ -167,6 +179,7 @@ def obtainable(rows, species, pokemon, forms):
         seen = set().union(*(wild_pokemon[v] for v in rule.get('v', [])))
 
         def has_form(fid, sid, group):
+            if gid == 'go': return sid in found and fid not in GO_MISSING_FORMS and not fid.endswith('-cap')
             if fid in VERSION_FORMS: return gid in VERSION_FORMS[fid]
             if fid.endswith('-cap'): return False
             if group in REGIONAL_HOME:

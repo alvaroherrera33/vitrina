@@ -206,9 +206,12 @@ stats = collections.defaultdict(list)
 for r in sorted(rows('pokemon_stats'), key=lambda r: int(r['stat_id'])):
     stats[r['pokemon_id']].append(int(r['base_stat']))
 text = []
+variants = {int(''.join(filter(str.isdigit, img))): sid for sid, img in [(f[1], f[4]) for f in forms] + [(int(sid), v[1]) for sid, vs in views.items() for v in vs]}
 for s in species:
     p = next(x for x in forms_by_species[s['id']] if pokemon[x['pokemon_id']]['is_default'] == '1')['pokemon_id']
-    text.append([flavor[s['id']][1], genera[s['id']], int(pokemon[p]['height']), int(pokemon[p]['weight']), stats[p][:6]])
+    measures = lambda pid: [int(pokemon[pid]['height']), int(pokemon[pid]['weight']) % 10000]
+    own = {pid: measures(str(pid)) for pid, sid in variants.items() if sid == int(s['id']) and str(pid) in pokemon and measures(str(pid)) != measures(p)}
+    text.append([flavor[s['id']][1], genera[s['id']], *measures(p), stats[p][:6], *([own] if own else [])])
 
 games = obtainable(rows, species, pokemon, forms)
 dump = lambda name, data: (ROOT / 'data' / name).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
