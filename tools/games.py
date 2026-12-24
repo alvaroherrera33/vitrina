@@ -1,5 +1,6 @@
 """Qué se puede conseguir en cada juego de la saga principal."""
 import collections
+from urllib.parse import quote
 
 RED, BLUE = {273, 274, 275, 303, 335, 338, 381, 383}, {270, 271, 272, 302, 336, 337, 380, 382}
 DIAMOND = {10, 11, 12, 23, 24, 58, 59, 86, 87, 123, 125, 198, 207, 212, 239, 243, 244, 245, 246, 247, 248, 250, 273, 274, 275, 303, 335, 338, 352, 408,
@@ -59,9 +60,67 @@ GAMES = [
     ('legends-za', 'Leyendas: Z-A', 9, 'Nintendo Switch', '2fa866', dict(dex=[34])),
     ('legends-za-dlc', 'Leyendas: Z-A - Megadimensión', 9, 'Nintendo Switch', '6a55c9', dict(dex=[35], of='legends-za')),
 ]
-MASCOTS = dict(zip([g[0] for g in GAMES], [
-    6, 9, 25, 250, 249, 245, 383, 382, 384, 6, 3, 483, 484, '10007', 250, 249, 643, 644, '10022', '10023', 716, 717, '10078', '10077', 791, 792,
-    '10155', '10156', 25, 133, 888, 891, 889, 898, 483, 484, 493, 1007, 1017, 1008, 1024, 718, 491]))
+
+GB = 'Nintendo_-_Game_Boy@dfc8360a9729d3297782152e9b429427e7f0665d'
+GBC = 'Nintendo_-_Game_Boy_Color@6703a6c4eb38eb9f225abc3c09a012929ebf468f'
+GBA = 'Nintendo_-_Game_Boy_Advance@61ed0fc280983a4d108a2835991bffe44fc1c303'
+DS = 'Nintendo_-_Nintendo_DS@7ea3cd6cc33ca669ef20f9a01442686a4f0a6b94'
+N3DS = 'Nintendo_-_Nintendo_3DS@a1e242aca9d194ba7c168e38e14c637ff206189f'
+
+
+def boxart(repo, name):
+    return f'https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}/Named_Boxarts/{quote(name)}.png'
+
+
+def gametdb(path):
+    return f'https://art.gametdb.com/{path}.jpg'
+
+
+COVERS = {
+    'red': boxart(GB, 'Pokemon - Edicion Roja (Spain) (SGB Enhanced)'),
+    'blue': boxart(GB, 'Pokemon - Edicion Azul (Spain) (SGB Enhanced)'),
+    'yellow': boxart(GB, 'Pokemon - Edicion Amarilla - Edicion Especial Pikachu (Spain) (CGB+SGB Enhanced)'),
+    'gold': boxart(GBC, 'Pokemon - Edicion Oro (Spain) (SGB Enhanced) (GB Compatible)'),
+    'silver': boxart(GBC, 'Pokemon - Edicion Plata (Spain) (SGB Enhanced) (GB Compatible)'),
+    'crystal': boxart(GBC, 'Pokemon - Edicion Cristal (Spain)'),
+    'ruby': boxart(GBA, 'Pokemon - Edicion Rubi (Spain)'),
+    'sapphire': boxart(GBA, 'Pokemon - Edicion Zafiro (Spain)'),
+    'emerald': boxart(GBA, 'Pokemon - Edicion Esmeralda (Spain)'),
+    'firered': boxart(GBA, 'Pokemon - Edicion Rojo Fuego (Spain)'),
+    'leafgreen': boxart(GBA, 'Pokemon - Edicion Verde Hoja (Spain)'),
+    'diamond': boxart(DS, 'Pokemon - Edicion Diamante (Spain) (Rev 5)'),
+    'pearl': gametdb('ds/coverM/ES/APAS'),
+    'platinum': gametdb('ds/coverHQ/ES/CPUS'),
+    'heartgold': boxart(DS, 'Pokemon - Edicion Oro HeartGold (Spain)'),
+    'soulsilver': boxart(DS, 'Pokemon - Edicion Plata SoulSilver (Spain)'),
+    'black': boxart(DS, 'Pokemon - Edicion Negra (Spain) (NDSi Enhanced)'),
+    'white': boxart(DS, 'Pokemon - Edicion Blanca (Spain) (NDSi Enhanced)'),
+    'black-2': boxart(DS, 'Pokemon - Edicion Negra 2 (Spain) (NDSi Enhanced)'),
+    'white-2': boxart(DS, 'Pokemon - Edicion Blanca 2 (Spain) (NDSi Enhanced)'),
+    'x': boxart(N3DS, 'Pokemon X (Europe) (En,Ja,Fr,De,Es,It,Ko)'),
+    'y': boxart(N3DS, 'Pokemon Y (Europe) (En,Ja,Fr,De,Es,It,Ko)'),
+    'omega-ruby': boxart(N3DS, 'Pokemon Omega Ruby (Europe) (En,Ja,Fr,De,Es,It,Ko) (Rev 2)'),
+    'alpha-sapphire': boxart(N3DS, 'Pokemon Alpha Sapphire (Europe) (En,Ja,Fr,De,Es,It,Ko) (Rev 2)'),
+    'sun': boxart(N3DS, 'Pokemon Sun (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
+    'moon': boxart(N3DS, 'Pokemon Moon (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
+    'ultra-sun': boxart(N3DS, 'Pokemon Ultra Sun (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
+    'ultra-moon': boxart(N3DS, 'Pokemon Ultra Moon (Europe) (En,Ja,Fr,De,Es,It,Zh,Ko)'),
+    'lets-go-pikachu': gametdb('switch/coverHQ/EN/ADW2A'),
+    'lets-go-eevee': gametdb('switch/coverHQ/EN/ADW3A'),
+    'sword': gametdb('switch/coverHQ/ES/ALZAA'),
+    'sword-pass': gametdb('switch/coverM/US/ALZAD'),
+    'shield': gametdb('switch/coverM/ES/ALZBA'),
+    'shield-pass': gametdb('switch/coverM/US/ALZBC'),
+    'brilliant-diamond': gametdb('switch/coverHQ/EN/AX7QA'),
+    'shining-pearl': gametdb('switch/coverHQ/EN/AX7RA'),
+    'legends-arceus': gametdb('switch/coverHQ/US/AW7KA'),
+    'scarlet': gametdb('switch/coverHQ/US/ALZXA'),
+    'scarlet-dlc': gametdb('switch/coverHQ/US/ALZXG'),
+    'violet': gametdb('switch/coverHQ/EN/ALZYA'),
+    'violet-dlc': gametdb('switch/coverHQ/US/ALZYG'),
+    'legends-za': gametdb('switch/coverHQ/ES/ALZLA'),
+    'legends-za-dlc': gametdb('switch/coverHQ/ES/ALZLA'),
+}
 NO_BREEDING = {'lets-go-pikachu', 'lets-go-eevee'}
 REGIONAL_HOME = {
     'alola': {'sun', 'moon', 'ultra-sun', 'ultra-moon', 'lets-go-pikachu', 'lets-go-eevee'},
@@ -117,5 +176,5 @@ def obtainable(rows, species, pokemon, forms):
             if group == 'female': return gen >= 4 and sid in found
             return sid in found and fid in introduced and group_generation[introduced[fid]] <= gen
 
-        out.append([gid, name, gen, console, color, rule.get('of', 0), str(MASCOTS[gid]), sorted(found), [i for i, f in enumerate(forms) if has_form(f[0], f[1], f[3])]])
+        out.append([gid, name, gen, console, color, rule.get('of', 0), COVERS[gid], sorted(found), [i for i, f in enumerate(forms) if has_form(f[0], f[1], f[3])]])
     return out
