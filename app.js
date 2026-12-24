@@ -46,6 +46,9 @@ const formsOf = Map.groupBy(forms, f => f.id);
 const games = data.games.map(([id, name, gen, console, color, of, cover, dex, extra]) =>
   ({ id, name, gen, console, color: `#${color}`, of, cover, keys: new Set([...dex.map(String), ...extra.map(i => forms[i].key)]) }));
 const gameById = new Map(games.map(g => [g.id, g]));
+const TWINS = new Map([['red', 'blue'], ['gold', 'silver'], ['ruby', 'sapphire'], ['firered', 'leafgreen'], ['diamond', 'pearl'], ['heartgold', 'soulsilver'],
+  ['black', 'white'], ['black-2', 'white-2'], ['x', 'y'], ['omega-ruby', 'alpha-sapphire'], ['sun', 'moon'], ['ultra-sun', 'ultra-moon'],
+  ['lets-go-pikachu', 'lets-go-eevee'], ['sword', 'shield'], ['brilliant-diamond', 'shining-pearl'], ['scarlet', 'violet']].flatMap(([a, b]) => [[a, b], [b, a]]));
 const children = Map.groupBy(Object.entries(data.evo), ([, [from]]) => from);
 let texts;
 const loadTexts = () => texts ??= fetch('data/text.json').then(r => r.json()).catch(e => { texts = null; throw e; });
@@ -76,6 +79,8 @@ function setMark(kind, key, on) {
 }
 const count = (list, kind) => list.reduce((n, e) => n + have[kind].has(e.key), 0);
 const myGames = () => games.filter(g => have.games.has(g.id));
+const haveEdition = id => games.some(g => (g.of || g.id) === id && have.games.has(g.id));
+const offered = () => games.filter(g => { const id = g.of || g.id; return haveEdition(id) || !haveEdition(TWINS.get(id)); });
 const reachable = () => new Set(myGames().flatMap(g => [...g.keys]));
 
 // ---------- Rejilla ----------
@@ -242,7 +247,7 @@ function openBatches() {
     <h3>Grupo</h3>${chips('group', Object.keys(data.groups).map(g => [g, g]))}
     <h3>Lista de números o nombres</h3><div class="list"><textarea id="listText" rows="2" placeholder="1-151, 155, Pikachu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Lista de números o nombres"></textarea><button class="solid" id="listAdd">Añadir</button></div><p class="fine" id="listNote" role="status"></p>
     <h3>Tipo</h3>${chips('type', Object.entries(TYPES).map(([id, [name, color]]) => [id, name, color]))}
-    <h3>Sale en el juego</h3>${chips('game', games.map(g => [g.id, g.name, g.color]))}
+    <h3>Sale en el juego</h3>${chips('game', offered().map(g => [g.id, g.name, g.color]))}
     <div class="actions"><button id="batchNone">Vaciar</button><button class="solid" data-close>Ver <span id="batchCount"></span></button></div>`);
   renderBatches();
 }
@@ -351,7 +356,7 @@ function toast(text, action, run) {
 
 function openFilters() {
   const chip = (k, v, label, style = '') => `<button class="chip" data-set="${k}" data-v="${v}" aria-pressed="${String(ui[k]) === String(v)}" ${style}>${label}</button>`;
-  const sorted = [...myGames(), ...games.filter(g => !have.games.has(g.id))];
+  const sorted = [...myGames(), ...offered().filter(g => !have.games.has(g.id))];
   openSheet(`<h2>Filtros</h2>
     <h3>Mostrar</h3><div class="wrap">${chip('section', 'species', 'Especies')}${chip('section', 'forms', 'Formas y variantes')}</div>
     <h3>Generación</h3><div class="wrap">${REGIONS.map((r, i) => chip('region', i + 1, `${i + 1}.ª ${r}`)).join('')}</div>
@@ -407,10 +412,10 @@ function showInGrid(change) { clearFilters(change); scrolls.pokedex = 0; go('pok
 // ---------- Juegos ----------
 const onlySpecies = g => species.filter(s => g.keys.has(s.key));
 function renderGames() {
-  const list = games.filter(g => ui.games === 'all' || have.games.has(g.id) === (ui.games === 'have'));
+  const all = offered(), list = all.filter(g => ui.games === 'all' || have.games.has(g.id) === (ui.games === 'have'));
   const byGen = Map.groupBy(list, g => g.gen);
-  $('#juegos').innerHTML = `<header class="hero"><div><h1>Juegos</h1><p><b>${have.games.size}</b> de ${games.length}, con expansiones</p></div>
-    <div class="bar big"><i style="width:${have.games.size / games.length * 100}%"></i></div></header>
+  $('#juegos').innerHTML = `<header class="hero"><div><h1>Juegos</h1><p><b>${have.games.size}</b> de ${all.length}, con expansiones</p></div>
+    <div class="bar big"><i style="width:${have.games.size / all.length * 100}%"></i></div></header>
     <div class="tools"><div class="chips">${['all', 'have', 'miss'].map(k => `<button class="chip" data-games="${k}" aria-pressed="${ui.games === k}">${STATUS[k]}</button>`).join('')}</div></div>
     ${[...byGen].map(([gen, items]) => `<h2>${gen ? generation(gen) : 'En el móvil'}</h2><div class="shelf">${items.map(gameCard).join('')}</div>`).join('') || '<div class="empty"><b>Aún no hay juegos aquí</b><p>Toca el círculo de los que tengas.</p></div>'}`;
 }
@@ -421,9 +426,12 @@ const gameCard = g => {
     <div><small>${g.of ? 'Expansión' : g.console}</small><b>${g.name}</b><span class="bar"><i style="width:${n / list.length * 100}%"></i></span><small>${n} de ${list.length}</small></div></article>`;
 };
 function toggleGame(id) {
+  const before = offered();
   have.games[have.games.has(id) ? 'delete' : 'add'](id);
   save();
   buzz();
+  const after = offered(), gone = before.find(g => !after.includes(g));
+  if (gone) toast(`${gone.name} se oculta: es la pareja de ${gameById.get(id).name}`);
 }
 $('#juegos').addEventListener('click', e => {
   const chip = e.target.closest('[data-games]'), card = e.target.closest('.game');
