@@ -8,9 +8,10 @@
 | Renders | PokeAPI/sprites, carpeta `home` | 1025 normales y shiny |
 | Modelos 3D | Pokemon-HOME-GLB-Models (Lilothestitch16) | 1025 especies, normal y shiny; ~250–550 KB cada uno, sin texturas |
 | Texturas, materiales y animación | Pokemon-HOME-Unity-Models (Lilothestitch16) | Todos los materiales de los modelos |
+| Portadas | libretro-thumbnails (hasta Nintendo 3DS) y GameTDB (Switch y algunas en español), en `tools/games.py` | Los 43 juegos; Megadimensión usa la del juego base |
 | Exclusivos de Diamante Brillante/Perla Reluciente y Escarlata/Púrpura | Serebii | Listas completas, con los DLC |
 
-Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Nintendo, Game Freak y The Pokémon Company. Por eso no se copia nada: el móvil lo pide a la fuente, con la versión fijada. Consecuencia: si el autor los retira, el 3D deja de cargar y la ficha enseña el render.
+Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Nintendo, Game Freak y The Pokémon Company. Por eso no se copia nada: el móvil lo pide a la fuente, con la versión fijada. Si el autor los retira, el 3D deja de cargar y la ficha enseña el render, salvo en el móvil que tenga hecha la descarga completa.
 
 ## Decisiones
 
@@ -19,6 +20,9 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 - **Marcar una forma marca su especie**; desmarcarla no la desmarca.
 - **Disponibilidad por juego**: donde hay tabla de encuentros se usa, completada con evoluciones y crianza. Donde no la hay se usa la Pokédex regional menos los exclusivos de la otra versión. Es una guía, no una garantía: no distingue eventos caducados.
 - **Mega y Gigamax** se ven en la ficha pero no cuentan para la colección, porque no se pueden guardar.
+
+- **Descarga completa al móvil, no al repositorio** (`offline.js`): imágenes, modelos, texturas y animaciones se guardan comprimidos en la caché del service worker, 1,1 GB en vez de 7,7. Copiarlos aquí sería redistribuir contenido ajeno y roza el límite de 1 GB de GitHub Pages.
+- **Regiones plegables**: el estado se recuerda en el móvil; con búsqueda o filtros todo sale desplegado.
 
 ## Pasos
 

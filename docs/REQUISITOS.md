@@ -15,5 +15,8 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R9 | Instalable, rápida, funciona sin conexión con lo ya visto | Manifest y service worker |
 | R10 | Progreso en el dispositivo, copia exportable e importable | Exportar, borrar e importar devuelve lo mismo |
 | R11 | Sin copias de modelos ni imágenes en el repositorio | Solo enlaces a la fuente original |
+| R12 | Portada de cada juego | Las 43 cargan |
+| R13 | Plegar y desplegar los Pokémon por generación, una o todas | Se recuerda al recargar; al buscar sale todo desplegado |
+| R14 | Descargar imágenes y modelos al móvil para no depender de las fuentes | Se puede pausar y seguir; después el 3D abre sin red |
 
 Fuera de alcance: Colosseum/XD y juegos secundarios, tótems, tamaños de Pumpkaboo, combinaciones de dulce de Alcremie, sincronización entre dispositivos.
