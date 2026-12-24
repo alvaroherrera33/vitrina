@@ -17,7 +17,7 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R11 | Sin copias de modelos ni imágenes en el repositorio | Solo enlaces a la fuente original |
 | R12 | Portada de cada juego | Las 44 cargan |
 | R13 | Plegar y desplegar los Pokémon por generación, una o todas | Se recuerda al recargar; al buscar sale todo desplegado |
-| R14 | Descargar imágenes y modelos al móvil para no depender de las fuentes | Se puede pausar y seguir; después el 3D abre sin red |
+| R14 | Tener todo el contenido en el móvil, optimizado, sin depender de las fuentes | Con el paquete instalado no sale ninguna petición a otra web |
 | R15 | Oír el grito de cada Pokémon | Suena al tocar el botón; una vez oído, también sin red |
 | R16 | Comparar el tamaño con una persona en 3D | La escala coincide con la altura de la Pokédex, también en Gigamax |
 | R17 | Abrir un juego desde la ficha de un Pokémon | La hoja sale encima y, al marcar el juego, la ficha se actualiza |
