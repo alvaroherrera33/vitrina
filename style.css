@@ -149,6 +149,8 @@ body:not([data-tab=cajas]) .fab, .marking .fab { transform: translateY(160px); v
 .stage .round { background: #ffffffd0; box-shadow: none; }
 .back { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; }
 .side { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; display: grid; gap: 10px; }
+#size[aria-pressed=true] { background: #0c8579; color: #fff; }
+.stage:has(#size[aria-pressed=true]:not([hidden]))::before { opacity: 0; }
 #look[aria-pressed=true] { background: #7a5bd6; color: #fff; }
 #stageNote { position: absolute; top: calc(24px + env(safe-area-inset-top, 0px)); left: 66px; right: 66px; text-align: center; font-size: 13px; font-weight: 750; }
 #stageNote.busy::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; animation: spin .8s linear infinite; }
@@ -179,7 +181,7 @@ body:not([data-tab=cajas]) .fab, .marking .fab { transform: translateY(160px); v
 .evo + .evo, .evo + div, div + .evo { margin-top: 8px; }
 .deeper { margin-left: 26px; padding-left: 14px; border-left: 3px solid var(--slot); }
 .where { display: flex; flex-wrap: wrap; gap: 7px; }
-.where span { display: flex; align-items: center; gap: 4px; padding: 6px 13px; border-radius: 99px; background: var(--slot); font-weight: 700; font-size: 14px; color: var(--soft); }
+.where button { display: flex; align-items: center; gap: 4px; padding: 6px 13px; border-radius: 99px; background: var(--slot); font-weight: 700; font-size: 14px; color: var(--soft); }
 .where .on { background: color-mix(in srgb, var(--c) 65%, #14252b); color: #fff; }
 .where svg { width: 16px; height: 16px; stroke-width: 3; }
 #stats div { display: grid; grid-template-columns: 82px 34px 1fr; align-items: center; gap: 8px; min-height: 30px; font-weight: 650; }

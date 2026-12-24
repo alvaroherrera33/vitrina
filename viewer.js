@@ -3,7 +3,7 @@ import {
   Group, LinearFilter, LinearMipmapLinearFilter, LoopOnce, MathUtils, MirroredRepeatWrapping, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor,
   PerspectiveCamera, Quaternion, QuaternionKeyframeTrack, RepeatWrapping, Scene, ShaderMaterial, SrcAlphaFactor, TextureLoader,
   Vector2, Vector3, VectorKeyframeTrack, WebGLRenderer, EqualStencilFunc, AlwaysStencilFunc, ReplaceStencilOp, KeepStencilOp,
-  GLTFLoader, OrbitControls,
+  CapsuleGeometry, Mesh, SphereGeometry, GLTFLoader, OrbitControls,
 } from './vendor/three.js';
 
 const GLB = 'Lilothestitch16/Pokemon-HOME-GLB-Models@27703273836f38f0e185976d955b1fbfb15448af/';
@@ -371,6 +371,35 @@ async function loadModel(gen, key, rare, renderer, signal) {
 
 const YAW = .42;
 
+// Persona de 1,70 m hecha con cápsulas, en metros y con los pies en el suelo.
+function buildPerson() {
+  const material = new ShaderMaterial({
+    vertexShader: 'varying vec3 n; void main() { n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 n; void main() { gl_FragColor = vec4(mix(vec3(.25, .42, .47), vec3(.62, .78, .8), .5 + .5 * dot(normalize(n), vec3(${LIGHT.toArray()}))), 1.); }`,
+  });
+  const person = new Group(), up = new Vector3(0, 1, 0);
+  const limb = (from, to, radius) => {
+    const a = new Vector3(...from), b = new Vector3(...to), axis = b.clone().sub(a);
+    const mesh = new Mesh(new CapsuleGeometry(radius, axis.length(), 8, 20), material);
+    mesh.position.copy(a).add(b).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(up, axis.normalize());
+    person.add(mesh);
+    return mesh;
+  };
+  const head = new Mesh(new SphereGeometry(.115, 24, 18), material);
+  head.position.y = 1.585;
+  person.add(head);
+  limb([0, 1.38, 0], [0, 1.5, 0], .05);
+  limb([0, .98, 0], [0, 1.27, 0], .165).scale.z = .72;
+  for (const side of [-1, 1]) {
+    limb([side * .19, 1.36, 0], [side * .27, .82, .04], .048);
+    limb([side * .09, .88, 0], [side * .1, .08, 0], .08);
+    limb([side * .1, .05, 0], [side * .115, .05, .13], .05);
+  }
+  return person;
+}
+const PERSON = { width: .66, height: 1.7 };
+
 export function createViewer(canvas) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
@@ -380,6 +409,7 @@ export function createViewer(canvas) {
   Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: .08, rotateSpeed: .9, minPolarAngle: .5, maxPolarAngle: 1.9 });
 
   let model = null, mixer = null, idleAction = null, abort = null, last = 0, frame = 0, move = 0;
+  let person = null, comparing = false, height = 0;
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -396,6 +426,8 @@ export function createViewer(canvas) {
     const silhouette = new Box3(), point = new Vector3(), up = new Vector3(0, 1, 0);
     stage.scale.setScalar(1);
     stage.position.set(0, 0, 0);
+    model.root.scale.setScalar(1);
+    if (person) person.visible = false;
     const samples = model.idle ? 6 : 1;
     for (let i = 0; i < samples; i++) {
       mixer.setTime(model.idle ? model.idle.duration * i / samples : 0);
@@ -410,6 +442,19 @@ export function createViewer(canvas) {
       });
     }
     mixer.setTime(0);
+    if (comparing) {
+      // Los modelos vienen en metros, menos los Gigamax, que vienen encogidos.
+      const { x, y, z } = silhouette.getSize(new Vector3()), longest = Math.max(x, y, z), real = longest < height / 2 ? height / longest : 1;
+      model.root.scale.setScalar(real);
+      silhouette.min.multiplyScalar(real);
+      silhouette.max.multiplyScalar(real);
+      if (!person) stage.add(person = buildPerson());
+      person.visible = true;
+      const left = silhouette.min.x - PERSON.width * .5 - (silhouette.max.x - silhouette.min.x) * .08 - .1, depth = (silhouette.min.z + silhouette.max.z) / 2;
+      person.position.set(left, 0, depth).applyAxisAngle(up, YAW);
+      person.rotation.y = YAW;
+      silhouette.expandByPoint(point.set(left - PERSON.width / 2, 0, depth)).expandByPoint(point.set(left, PERSON.height, depth));
+    }
     const size = silhouette.getSize(new Vector3()), center = silhouette.getCenter(new Vector3()).applyAxisAngle(up, YAW);
     const span = Math.max(size.y, size.x / camera.aspect) * 1.04 || 1;
     stage.scale.setScalar(1 / span);
@@ -439,12 +484,13 @@ export function createViewer(canvas) {
   }
 
   return {
-    async show(gen, key, rare) {
+    async show(gen, key, rare, metres) {
       clear();
       const { signal } = abort = new AbortController();
       const loaded = await loadModel(gen, key, rare, renderer, signal);
       if (signal.aborted) { loaded.dispose(); return false; }
       model = loaded;
+      height = metres;
       stage.add(model.root);
       mixer = new AnimationMixer(model.root);
       if (model.idle) idleAction = mixer.clipAction(model.idle).play();
@@ -453,6 +499,8 @@ export function createViewer(canvas) {
       if (!frame) frame = requestAnimationFrame(tick);
       return true;
     },
+    get comparing() { return comparing; },
+    compare(on) { comparing = on; if (model) frameModel(); },
     get animated() { return Boolean(idleAction && model?.moves.length); },
     async play() {
       const current = model;

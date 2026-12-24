@@ -25,6 +25,8 @@ const cover = g => {
   const url = encodeURIComponent(g.cover);
   return `https://wsrv.nl/?url=${url}&w=360&output=webp&q=88&default=${url}`;
 };
+const pokemonId = img => +img.match(/\d+/)[0];
+const cry = img => `https://cdn.jsdelivr.net/gh/PokeAPI/cries@b3a9044bb839b5e3152aaa536c7b463a0fcf0140/cries/pokemon/latest/${pokemonId(img)}.ogg`;
 const picture = (img, shiny, width) => `<img src="${thumb(img, shiny, width)}" loading="lazy" decoding="async" alt="" draggable="false">`;
 
 // Si el reductor de imágenes falla, se usa el original.
@@ -257,8 +259,8 @@ $('#undo').onclick = () => {
 
 // ---------- Capas y botón Atrás ----------
 const layers = [];
-function openLayer(close) { layers.push(close); history.pushState({ depth: layers.length }, ''); }
-addEventListener('popstate', () => layers.pop()?.());
+function openLayer(close, el) { layers.push(close); el.style.zIndex = 20 + layers.length; history.pushState({ depth: layers.length }, ''); }
+addEventListener('popstate', ({ state }) => { while (layers.length > (state?.depth ?? 0)) layers.pop()(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) history.back(); });
 
 function openSheet(html) {
@@ -266,7 +268,7 @@ function openSheet(html) {
   sheet.querySelector('.panel').innerHTML = `<i class="grab"></i>${html}`;
   if (!sheet.hidden) return;
   sheet.hidden = false;
-  openLayer(() => { sheet.classList.add('out'); setTimeout(() => { sheet.hidden = true; sheet.classList.remove('out'); }, 200); });
+  openLayer(() => { sheet.classList.add('out'); setTimeout(() => { sheet.hidden = true; sheet.classList.remove('out'); }, 200); }, sheet);
 }
 let toastTimer;
 function toast(text, action, run) {
@@ -341,7 +343,7 @@ function renderGames() {
   $('#juegos').innerHTML = `<header class="hero"><div><h1>Juegos</h1><p><b>${have.games.size}</b> de ${games.length}, con expansiones</p></div>
     <div class="bar big"><i style="width:${have.games.size / games.length * 100}%"></i></div></header>
     <div class="tools"><div class="chips">${['all', 'have', 'miss'].map(k => `<button class="chip" data-games="${k}" aria-pressed="${ui.games === k}">${STATUS[k]}</button>`).join('')}</div></div>
-    ${[...byGen].map(([gen, items]) => `<h2>${gen}.ª generación</h2><div class="shelf">${items.map(gameCard).join('')}</div>`).join('') || '<div class="empty"><b>Aún no hay juegos aquí</b><p>Toca el círculo de los que tengas.</p></div>'}`;
+    ${[...byGen].map(([gen, items]) => `<h2>${gen ? `${gen}.ª generación` : 'En el móvil'}</h2><div class="shelf">${items.map(gameCard).join('')}</div>`).join('') || '<div class="empty"><b>Aún no hay juegos aquí</b><p>Toca el círculo de los que tengas.</p></div>'}`;
 }
 const gameCard = g => {
   const list = onlySpecies(g), n = count(list, 'own'), on = have.games.has(g.id);
@@ -366,13 +368,14 @@ function openGame(id) {
     <button class="owned${on ? ' on' : ''}" data-own="${id}">${icon('check')}${on ? 'Lo tengo' : 'No lo tengo'}</button>
     <p class="lead">${missing.length ? `Te faltan <b>${missing.length}</b> de los ${list.length} que se consiguen aquí.` : `Tienes los ${list.length} que se consiguen aquí.`}</p>
     <div class="strip">${missing.slice(0, 24).map(s => `<button data-open="${s.key}" aria-label="${s.name}">${picture(s.img)}</button>`).join('')}</div>
-    <p class="fine">Cuenta lo que se captura en el juego, más evoluciones y crías. No incluye eventos ni intercambios con otras ediciones.</p>
+    <p class="fine">${id === 'go' ? 'Cuenta los que ya han salido en Pokémon GO, a 17 de diciembre de 2026. Algunos solo aparecen en eventos, incursiones o ciertos países.' : 'Cuenta lo que se captura en el juego, más evoluciones y crías. No incluye eventos ni intercambios con otras ediciones.'}</p>
     <div class="actions"><button data-see="all">Ver todos</button><button class="solid" data-see="miss">Ver los que faltan</button></div>`);
   $('#sheet').onclick = e => {
     const { own, open, see } = e.target.closest('button')?.dataset ?? {};
-    if (own) { toggleGame(own); renderGames(); openGame(own); }
-    if (open) openFicha(open);
-    if (see) { history.back(); ui.mode = 'own'; showInGrid({ game: id, status: see }); }
+    if (own) { toggleGame(own); renderGames(); if (!ficha.hidden) renderWhere(); openGame(own); }
+    if (open && ficha.hidden) openFicha(open);
+    else if (open) { history.back(); renderFicha(open); }
+    if (see) { history.go(-layers.length); ui.mode = 'own'; showInGrid({ game: id, status: see }); }
   };
 }
 
@@ -398,10 +401,10 @@ function renderProgress() {
     <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p>
       <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}</p>
       <div class="actions"><button id="import">Recuperar</button><button class="solid" id="export">Guardar copia</button></div></div>
-    <h2>Sin conexión</h2><div class="card pad"><p>Guarda en el móvil las imágenes y los modelos: se ven sin red y los conservas aunque desaparezcan de internet.</p><div id="download"></div></div>
+    <h2>Sin conexión</h2><div class="card pad"><p>Guarda en el móvil las imágenes, los gritos y los modelos: se ven sin red y los conservas aunque desaparezcan de internet.</p><div id="download"></div></div>
     ${installPrompt ? '<button class="solid wide" id="install">Instalar en el móvil</button>' : ''}
     <p class="fine about">Vitrina es un proyecto personal no oficial, sin relación con Nintendo, Game Freak, Creatures ni The Pokémon Company, dueños de los personajes, imágenes y modelos.
-      Datos e imágenes: PokéAPI. Modelos 3D: archivo de Lilothestitch16 en GitHub. Portadas: libretro-thumbnails y GameTDB. Reducción de imágenes: wsrv.nl.</p>`;
+      Datos e imágenes: PokéAPI. Modelos 3D: archivo de Lilothestitch16 en GitHub. Portadas: libretro-thumbnails, WikiDex y GameTDB. Pokémon GO: One More Catch. Reducción de imágenes: wsrv.nl.</p>`;
   renderDownload();
 }
 $('#progreso').addEventListener('click', async e => {
@@ -430,15 +433,16 @@ async function renderDownload() {
       <span class="bar big"><i style="width:${total ? done / total * 100 : 0}%"></i></span><div class="actions"><button id="pause">Pausar</button></div>`;
     return;
   }
-  box.innerHTML = `<p class="fine"></p><div class="actions"><button data-save="images">Imágenes<small>90 MB</small></button><button class="solid" data-save="all">Todo con 3D<small>1,1 GB</small></button></div>`;
+  box.innerHTML = `<p class="fine"></p><div class="actions"><button data-save="images">Imágenes y gritos<small>110 MB</small></button><button class="solid" data-save="all">Todo con 3D<small>1,1 GB</small></button></div>`;
   const { usage = 0 } = await navigator.storage?.estimate?.() ?? {};
-  if (box.firstChild?.className === 'fine' && !job) box.firstChild.textContent = `Ahora ocupa ${amount(usage)}. Si lo dejas a medias, sigue donde iba.`;
+  if (box.firstChild?.className === 'fine' && !job) box.firstChild.textContent = `Ahora ocupa ${amount(usage)}. Hazlo con wifi: las imágenes se bajan grandes (unos 380 MB) y se reducen al guardarlas. Si lo dejas a medias, sigue donde iba.`;
 }
 async function startDownload(withModels) {
   if (!navigator.serviceWorker?.controller) return toast('Cierra la app y vuelve a abrirla para descargar');
   const everything = [...entries.values(), ...species.flatMap(variantsOf)];
   const images = new Set(games.map(cover));
   for (const { img, noShiny } of everything) for (const shiny of noShiny ? [false] : [false, true]) for (const width of [210, 512]) images.add(thumb(img, shiny, width));
+  for (const { img } of everything) images.add(cry(img));
   const models = new Map(everything.filter(e => e.model).map(e => [`${num(e.id)}_${e.model}`, e.gen]));
   const control = new AbortController();
   job = { control, done: 0, total: 0 };
@@ -509,7 +513,7 @@ function openFicha(key, from) {
     renderFicha(key, ui.mode === 'shiny');
     if (from) poster.style.viewTransitionName = 'mon';
   };
-  if (!wasOpen) openLayer(closeFicha);
+  if (!wasOpen) openLayer(closeFicha, ficha);
   if (from && document.startViewTransition) {
     from.style.viewTransitionName = 'mon';
     document.startViewTransition(swap).finished.finally(() => { poster.style.viewTransitionName = ''; });
@@ -534,16 +538,23 @@ function renderFicha(key, shiny = view.shiny) {
   $('#info .variants').hidden = variantsOf(s).length < 2;
   loadTexts().then(t => {
     if (view.key !== key) return;
-    const [flavor, genus, height, weight, stats] = t[s.id - 1];
+    const [flavor, genus, , , stats] = t[s.id - 1];
     $('#genus').textContent = genus;
     $('#flavor').textContent = flavor;
-    $('#body').innerHTML = `<div><dt>Altura</dt><dd>${(height / 10).toLocaleString('es')} m</dd></div><div><dt>Peso</dt><dd>${(weight / 10).toLocaleString('es')} kg</dd></div><div><dt>Región</dt><dd>${REGIONS[s.gen - 1]}</dd></div>`;
+    renderBody(t);
     $('#stats').innerHTML = stats.map((n, i) => `<div><span>${STATS[i]}</span><b>${n}</b><span class="bar"><i style="width:${Math.min(100, n / 1.8)}%"></i></span></div>`).join('');
   }).catch(() => { $('#flavor').textContent = 'Sin conexión: no se ha podido cargar la descripción.'; });
   const at = view.list.indexOf(key);
   $('#prev').disabled = at < 1;
   $('#next').disabled = at < 0 || at === view.list.length - 1;
   showVariant(variantsOf(s).findIndex(v => v.key === key), shiny);
+}
+
+const measures = (t, v) => t[v.id - 1][5]?.[pokemonId(v.img)] ?? t[v.id - 1].slice(2, 4);
+const metres = height => `${(height / 10).toLocaleString('es')} m`;
+function renderBody(t) {
+  const { variant: v } = view, [height, weight] = measures(t, v);
+  $('#body').innerHTML = `<div><dt>Altura</dt><dd>${metres(height)}</dd></div><div><dt>Peso</dt><dd>${weight ? `${(weight / 10).toLocaleString('es')} kg` : '???'}</dd></div><div><dt>Región</dt><dd>${REGIONS[v.gen - 1]}</dd></div>`;
 }
 
 function evolutionLine(s) {
@@ -568,13 +579,19 @@ function showVariant(index, shiny) {
     el.classList.toggle('on', key !== null && have.own.has(key));
     if (on) el.parentElement.scrollTo({ left: el.offsetLeft - el.parentElement.clientWidth / 2 + el.clientWidth / 2, behavior: 'smooth' });
   }
-  const sources = games.filter(g => v.key && g.keys.has(v.key)).sort((x, y) => have.games.has(y.id) - have.games.has(x.id));
-  $('#where').innerHTML = sources.map(g => `<span class="${have.games.has(g.id) ? 'on' : ''}" style="--c:${g.color}">${have.games.has(g.id) ? icon('check') : ''}${g.name}</span>`).join('')
-    || `<p>${v.key ? 'Solo por evento, regalo o traslado desde otros juegos o aplicaciones.' : 'Es una forma temporal de combate: no se guarda en la caja.'}</p>`;
+  renderWhere();
+  loadTexts().then(t => view.variant === v && renderBody(t)).catch(() => {});
   $('#look').setAttribute('aria-pressed', view.shiny);
   $('#look').hidden = Boolean(v.noShiny);
   renderMarks();
   loadStage();
+}
+
+function renderWhere() {
+  const { variant: v } = view;
+  const sources = games.filter(g => v.key && g.keys.has(v.key)).sort((x, y) => have.games.has(y.id) - have.games.has(x.id));
+  $('#where').innerHTML = sources.map(g => `<button data-game="${g.id}" class="${have.games.has(g.id) ? 'on' : ''}" style="--c:${g.color}">${have.games.has(g.id) ? icon('check') : ''}${g.name}</button>`).join('')
+    || `<p>${v.key ? 'Solo por evento, regalo o traslado desde otros juegos o aplicaciones.' : 'Es una forma temporal de combate: no se guarda en la caja.'}</p>`;
 }
 
 function renderMarks() {
@@ -592,7 +609,7 @@ async function loadStage() {
   poster.src = thumb(v.img, shiny, 512);
   ficha.classList.remove('live');
   viewer?.clear();
-  $('#act').hidden = true;
+  $('#act').hidden = $('#size').hidden = true;
   note.className = '';
   if (!v.model) { note.textContent = 'Imagen: aún no hay modelo 3D'; return; }
   note.textContent = 'Cargando 3D';
@@ -600,11 +617,15 @@ async function loadStage() {
   try {
     viewer ??= (await import('./viewer.js')).createViewer(canvas);
     if (token !== view.token) return;
-    const done = await viewer.show(v.gen, `${num(v.id)}_${v.model}`, shiny);
+    const [height] = await loadTexts().then(t => measures(t, v), () => [0]);
+    const done = await viewer.show(v.gen, `${num(v.id)}_${v.model}`, shiny, height / 10);
     if (!done || token !== view.token) return;
     ficha.classList.add('live');
     $('#act').hidden = !viewer.animated;
-    note.textContent = note.className = '';
+    $('#size').hidden = !height;
+    note.className = '';
+    view.height = height;
+    noteSize();
   } catch (error) {
     if (token !== view.token || error.name === 'AbortError') return;
     note.className = '';
@@ -627,13 +648,36 @@ $('#have').onclick = () => toggleHere('own');
 $('#haveShiny').onclick = () => toggleHere('shiny');
 $('#look').onclick = () => showVariant(view.index, !view.shiny);
 $('#act').onclick = () => viewer.play();
+const noteSize = () => { $('#stageNote').textContent = viewer.comparing ? `${metres(view.height)}, junto a una persona de 1,7 m` : ''; };
+$('#size').onclick = () => {
+  viewer.compare(!viewer.comparing);
+  $('#size').setAttribute('aria-pressed', viewer.comparing);
+  noteSize();
+};
+let voice;
+$('#cry').onclick = async () => {
+  const { img } = view.variant;
+  try {
+    const response = await fetch(cry(img));
+    if (!response.ok) throw new Error(response.status);
+    const url = URL.createObjectURL(await response.blob());
+    voice?.pause();
+    voice = Object.assign(new Audio(url), { volume: .5 });
+    voice.onended = voice.onpause = () => URL.revokeObjectURL(url);
+    if (view.variant?.img === img && !ficha.hidden) await voice.play();
+  } catch { toast(navigator.onLine ? 'No se ha podido oír el grito' : 'Sin conexión para este grito'); }
+};
 const step = d => { const key = view.list[view.list.indexOf(view.key) + d]; if (key) renderFicha(key); };
 $('#prev').onclick = () => step(-1);
 $('#next').onclick = () => step(1);
 $('#info').addEventListener('click', e => {
-  const { variant, open } = e.target.closest('button')?.dataset ?? {};
+  const { variant, open, game } = e.target.closest('button')?.dataset ?? {};
   if (variant) showVariant(+variant, view.shiny);
   if (open && open !== view.key) renderFicha(open);
+  if (game) {
+    if (!$('#sheet').hidden) history.back(); // La ficha se abrió desde un juego: se vuelve a él.
+    openGame(game);
+  }
 });
 
 // ---------- Arranque ----------

@@ -8,6 +8,9 @@ Proyecto personal no oficial, sin ánimo de lucro ni relación con Nintendo, Gam
 
 - Datos e imágenes: [PokéAPI](https://github.com/PokeAPI).
 - Modelos 3D, texturas y animaciones: archivo de [Lilothestitch16](https://github.com/Lilothestitch16) en GitHub.
+- Gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
+- Portadas: [libretro-thumbnails](https://github.com/libretro-thumbnails), [WikiDex](https://www.wikidex.net) y [GameTDB](https://www.gametdb.com).
+- Qué ha salido en Pokémon GO: [One More Catch](https://www.onemorecatch.site/pokemon-go-missing-unreleased-unavailable/), a 17 de diciembre de 2026.
 - Reducción de imágenes: [wsrv.nl](https://wsrv.nl).
 - [three.js](https://threejs.org) (MIT) y letra [Nunito](https://github.com/googlefonts/nunito) (OFL).
 
