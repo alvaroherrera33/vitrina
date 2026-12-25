@@ -20,6 +20,7 @@ const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 const nameKey = s => plain(s).replace(/[\s.'’-]/g, '');
 const num = n => String(n).padStart(4, '0');
 function thumb(img, shiny, width = 210) {
+  if (String(img).startsWith('https:')) return `https://wsrv.nl/?url=${encodeURIComponent(img)}&w=512&output=webp&q=88&default=${encodeURIComponent(img)}`;
   const file = `${shiny ? 'shiny/' : ''}${img}.png`;
   return `https://wsrv.nl/?url=${CDN}${file}&w=${width}&output=webp&q=90&default=${encodeURIComponent(RAW + file)}`;
 }
@@ -42,7 +43,8 @@ const data = await fetch('data/dex.json').then(r => r.json());
 const species = data.dex.map(([name, types, gen, model, , label], i) => ({ key: String(i + 1), id: i + 1, name, types, gen, model, label, img: String(i + 1) }));
 const forms = data.forms.map(([key, id, label, group, img, model, types, noShiny]) =>
   ({ key, id, name: species[id - 1].name, label, group, img, model, types, noShiny, gen: species[id - 1].gen, form: true }));
-const entries = new Map([...species, ...forms].map(e => [e.key, e]));
+const specials = data.specials.map(s => ({ ...s, id: null, group: 'special', model: null, noShiny: true }));
+const entries = new Map([...specials, ...species, ...forms].map(e => [e.key, e]));
 const formsOf = Map.groupBy(forms, f => f.id);
 const games = data.games.map(([id, name, gen, console, color, of, cover, dex, extra]) =>
   ({ id, name, gen, console, color: `#${color}`, of, cover, keys: new Set([...dex.map(String), ...extra.map(i => forms[i].key)]) }));
@@ -58,8 +60,18 @@ const loadTexts = () => texts ??= Promise.all(['text', 'facts'].map(f => fetch(`
 // ---------- Colección ----------
 const STORE = 'vitrina';
 const KINDS = ['own', 'shiny', 'games'];
-const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
-const have = Object.fromEntries(KINDS.map(k => [k, new Set(saved[k])]));
+const readStore = text => { const saved = JSON.parse(text) ?? {}; return [saved, Object.fromEntries(KINDS.map(k => [k, new Set(saved[k])]))]; };
+let unreadable = false;
+const [saved, have] = (() => {
+  const text = localStorage.getItem(STORE) ?? '{}';
+  try { return readStore(text); } catch {
+    unreadable = true;
+    localStorage.setItem('vitrina-rota', text);
+    return readStore('{}');
+  }
+})();
+// Otra ventana ha cambiado la colección: sin recargar, esta la pisaría al guardar.
+addEventListener('storage', e => { if (e.key === STORE) location.reload(); });
 let lastBackup = saved.backup ?? 0;
 const undoStack = [];
 const snapshot = () => ({ own: [...have.own], shiny: [...have.shiny] });
@@ -95,7 +107,7 @@ let shown = [];
 const picked = new Set();
 const FOLDS = 'vitrina-plegadas';
 const folds = new Set(JSON.parse(localStorage.getItem(FOLDS) ?? '[]'));
-const inSection = () => (ui.section === 'species' ? species : forms).filter(e => !(ui.mode === 'shiny' && e.noShiny));
+const inSection = () => (ui.section === 'species' ? [...specials, ...species] : forms).filter(e => !(ui.mode === 'shiny' && e.noShiny));
 const searching = () => Boolean(ui.q || ui.region || ui.type || ui.game || ui.group);
 
 function matches() {
@@ -110,14 +122,16 @@ function matches() {
   });
 }
 
-const cell = e => `<button class="cell${stateClass(e)}" data-k="${e.key}" aria-label="${e.name}${e.form ? `, ${e.label}` : ''}">${picture(e.img, ui.mode === 'shiny')}<i>${num(e.id)}</i></button>`;
+const spoken = e => `${e.name}${e.form ? `, ${e.label}` : ''}${have[ui.mode].has(e.key) ? ', lo tengo' : ''}`;
+const cell = e => `<button class="cell${stateClass(e)}" data-k="${e.key}" aria-label="${spoken(e)}" ${editing ? `aria-pressed="${picked.has(e.key)}"` : ''}>${picture(e.img, ui.mode === 'shiny')}<i>${e.id ? num(e.id) : e.name}</i></button>`;
 const stateClass = e => (have[ui.mode].has(e.key) ? ' on' : '') + (ui.mode === 'own' && have.shiny.has(e.key) ? ' star' : '') + (picked.has(e.key) ? ' sel' : '');
 
 function renderGrid() {
   shown = matches();
-  const bySection = Map.groupBy(shown, e => e.form ? e.group : e.gen);
-  const order = ui.section === 'species' ? REGIONS.map((name, i) => [i + 1, generation(i + 1), name]) : Object.entries(GROUPS);
+  const bySection = Map.groupBy(shown, e => e.group ?? e.gen);
+  const order = ui.section === 'species' ? [['special', 'Ocasión especial'], ...REGIONS.map((name, i) => [i + 1, generation(i + 1), name])] : Object.entries(GROUPS);
   const visible = order.filter(([id]) => bySection.has(id));
+  shown = visible.flatMap(([id]) => bySection.get(id)); // Las flechas de la ficha siguen el orden de la pantalla.
   $('#grid').innerHTML = (visible.length > 1 ? '<button id="foldAll"></button>' : '') + visible.map(([id, name, place]) => {
     const list = bySection.get(id), open = searching() || !folds.has(String(id));
     return `<section class="region" data-region="${id}"><h2><button data-fold aria-expanded="${open}">${icon('next')}<b>${name}${place ? `<small>${place}</small>` : ''}</b><span></span></button><button data-all></button></h2>
@@ -146,7 +160,7 @@ function emptyText() {
 }
 
 function renderCounts() {
-  const all = inSection(), n = count(all, ui.mode);
+  const all = inSection().filter(e => e.group !== 'special'), n = count(all, ui.mode);
   $('#total').innerHTML = `<b>${n}</b> de ${all.length} ${ui.section === 'species' ? '' : 'formas '}${ui.mode === 'shiny' ? 'shiny' : ''}`;
   $('#totalBar').style.width = `${n / all.length * 100}%`;
   for (const el of document.querySelectorAll('.region')) {
@@ -160,7 +174,12 @@ function renderCounts() {
 }
 
 function refreshCells() {
-  for (const el of document.querySelectorAll('#grid .cell')) el.className = `cell${stateClass(entries.get(el.dataset.k))}`;
+  for (const el of document.querySelectorAll('#grid .cell')) {
+    const e = entries.get(el.dataset.k);
+    el.className = `cell${stateClass(e)}`;
+    el.ariaLabel = spoken(e);
+    el.ariaPressed = editing ? picked.has(e.key) : null;
+  }
   renderCounts();
 }
 
@@ -195,6 +214,7 @@ function pick(keys, on = true) {
 const togglePick = keys => { pick(keys, !allPicked(keys)); buzz(); };
 
 function openEdit() {
+  if (editing) return;
   editing = true;
   undoStack.length = 0;
   document.body.classList.add('editing');
@@ -338,16 +358,19 @@ $('#editing').addEventListener('click', e => { const action = e.target.closest('
 
 // ---------- Capas y botón Atrás ----------
 const layers = [];
-function openLayer(close, el) { layers.push(close); el.style.zIndex = 20 + layers.length; history.pushState({ depth: layers.length }, ''); }
+const isOpen = el => !el.hidden && !el.classList.contains('out');
+function enter(el) { clearTimeout(el.leaving); el.classList.remove('out'); el.hidden = false; }
+function leave(el, ms) { el.classList.add('out'); el.leaving = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, ms); }
+function openLayer(close, el) { $('#toast').classList.remove('show'); layers.push(close); el.style.zIndex = 20 + layers.length; history.pushState({ depth: layers.length }, ''); }
 addEventListener('popstate', ({ state }) => { while (layers.length > (state?.depth ?? 0)) layers.pop()(); });
-document.addEventListener('click', e => { if (e.target.closest('[data-close]')) history.back(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-close]') && !e.target.closest('.out')) history.back(); });
 
 function openSheet(html) {
   const sheet = $('#sheet');
   sheet.querySelector('.panel').innerHTML = `<i class="grab"></i>${html}`;
-  if (!sheet.hidden) return;
-  sheet.hidden = false;
-  openLayer(() => { sheet.classList.add('out'); setTimeout(() => { sheet.hidden = true; sheet.classList.remove('out'); }, 200); }, sheet);
+  if (isOpen(sheet)) return;
+  enter(sheet);
+  openLayer(() => leave(sheet, 200), sheet);
 }
 let toastTimer;
 function toast(text, action, run) {
@@ -455,7 +478,7 @@ function openGame(id) {
   $('#sheet').onclick = e => {
     const { own, open, see } = e.target.closest('button')?.dataset ?? {};
     if (own) { toggleGame(own); renderGames(); if (!ficha.hidden) renderWhere(); openGame(own); }
-    if (open && ficha.hidden) openFicha(open);
+    if (open && !isOpen(ficha)) openFicha(open);
     else if (open) { history.back(); renderFicha(open); }
     if (see) { history.go(-layers.length); ui.mode = 'own'; showInGrid({ game: id, status: see }); }
   };
@@ -610,21 +633,24 @@ $('#file').addEventListener('change', async ({ target }) => {
 // ---------- Ficha ----------
 const ficha = $('#ficha'), canvas = $('#canvas'), poster = $('#poster');
 const view = { key: '', variant: null, shiny: false, list: [], token: 0 };
-let viewer;
+let viewer, viewerReady;
 const LOOK = 'vitrina-vista';
 let look = localStorage.getItem(LOOK) ?? 'model';
 
+// Los especiales no están en la Pokédex nacional y llevan consigo su texto.
+const speciesOf = e => species[e.id - 1] ?? e;
+const detail = (t, e) => e.text ?? t[e.id - 1];
 const variantsOf = s => [
   { ...s, label: s.label || 'Normal' }, ...(formsOf.get(s.id) ?? []),
   ...(data.views[s.id] ?? []).map(([label, img, model, types]) => ({ key: null, id: s.id, name: s.name, label, img, model, types, gen: s.gen })),
 ];
 
 function openFicha(key, from) {
-  const wasOpen = !ficha.hidden;
+  const wasOpen = isOpen(ficha);
   if (!wasOpen) view.list = shown.some(e => e.key === key) && ui.tab === 'pokedex' ? shown.map(e => e.key) : species.map(s => s.key);
   const swap = () => {
     if (from) from.style.viewTransitionName = '';
-    ficha.hidden = false;
+    enter(ficha);
     document.body.classList.add('locked');
     renderFicha(key, ui.mode === 'shiny');
     if (from) poster.style.viewTransitionName = 'mon';
@@ -632,35 +658,37 @@ function openFicha(key, from) {
   if (!wasOpen) openLayer(closeFicha, ficha);
   if (from && document.startViewTransition) {
     from.style.viewTransitionName = 'mon';
-    document.startViewTransition(swap).finished.finally(() => { poster.style.viewTransitionName = ''; });
+    const transition = document.startViewTransition(swap);
+    transition.ready.catch(() => {}); // Con la pantalla oculta no hay animación, pero la ficha se abre.
+    transition.finished.finally(() => { poster.style.viewTransitionName = ''; });
   } else swap();
 }
 function closeFicha() {
   view.token++;
   viewer?.clear();
-  ficha.classList.add('out');
-  setTimeout(() => { ficha.hidden = true; ficha.classList.remove('out'); }, 180);
+  leave(ficha, 180);
   document.body.classList.remove('locked');
   if (ui.tab === 'pokedex') refreshCells(); else go(ui.tab);
 }
 
 function renderFicha(key, shiny = view.shiny) {
-  const e = entries.get(key), s = species[e.id - 1];
+  const e = entries.get(key), s = speciesOf(e);
   view.key = key;
-  $('#info').innerHTML = `<div class="name"><div><small>${num(s.id)}</small><h1>${s.name}</h1><p id="genus"></p></div><div id="types"></div></div>
+  $('#info').innerHTML = `<div class="name"><div><small>${s.id ? num(s.id) : 'Ocasión especial'}</small><h1>${s.name}</h1><p id="genus"></p></div><div id="types"></div></div>
     <div class="variants">${variantsOf(s).length > 1 ? variantsOf(s).map((v, i) => `<button data-variant="${i}">${picture(v.img, shiny)}<span>${v.label}</span></button>`).join('') : ''}</div>
     <p id="flavor"></p><dl id="body"></dl><h2>Curiosidades</h2><ul id="facts"></ul>${evolutionLine(s)}<h2>Dónde conseguirlo</h2><div class="where" id="where"></div><h2>Estadísticas base</h2><div id="stats"></div>`;
   ficha.scrollTop = 0;
   $('#info .variants').hidden = variantsOf(s).length < 2;
   loadTexts().then(t => {
     if (view.key !== key) return;
-    const [flavor, genus, , , stats] = t[s.id - 1];
+    const [flavor, genus, , , stats = []] = detail(t, s), facts = t.facts[s.id - 1] ?? [];
     $('#genus').textContent = genus;
     $('#flavor').textContent = flavor;
     renderBody(t);
-    $('#facts').innerHTML = t.facts[s.id - 1].map(f => `<li>${f}</li>`).join('');
-    $('#facts').previousElementSibling.hidden = !t.facts[s.id - 1].length;
+    $('#facts').innerHTML = facts.map(f => `<li>${f}</li>`).join('');
+    $('#facts').previousElementSibling.hidden = !facts.length;
     $('#stats').innerHTML = stats.map((n, i) => `<div><span>${STATS[i]}</span><b>${n}</b><span class="bar"><i style="width:${Math.min(100, n / 1.8)}%"></i></span></div>`).join('');
+    $('#stats').previousElementSibling.hidden = !stats.length;
   }).catch(() => { $('#flavor').textContent = 'Sin conexión: no se ha podido cargar la descripción.'; });
   if (!view.list.includes(key)) view.list = species.map(s => s.key);
   const at = view.list.indexOf(key);
@@ -669,11 +697,11 @@ function renderFicha(key, shiny = view.shiny) {
   showVariant(variantsOf(s).findIndex(v => v.key === key), shiny);
 }
 
-const measures = (t, v) => t[v.id - 1][5]?.[pokemonId(v.img)] ?? t[v.id - 1].slice(2, 4);
+const measures = (t, v) => detail(t, v)[5]?.[pokemonId(v.img)] ?? detail(t, v).slice(2, 4);
 const metres = height => `${(height / 10).toLocaleString('es')} m`;
 function renderBody(t) {
   const { variant: v } = view, [height, weight] = measures(t, v);
-  $('#body').innerHTML = `<div><dt>Altura</dt><dd>${metres(height)}</dd></div><div><dt>Peso</dt><dd>${weight ? `${(weight / 10).toLocaleString('es')} kg` : '???'}</dd></div><div><dt>Región</dt><dd>${REGIONS[v.gen - 1]}</dd></div>`;
+  $('#body').innerHTML = `<div><dt>Altura</dt><dd>${metres(height)}</dd></div><div><dt>Peso</dt><dd>${weight ? `${(weight / 10).toLocaleString('es')} kg` : '???'}</dd></div>${v.gen ? `<div><dt>Región</dt><dd>${REGIONS[v.gen - 1]}</dd></div>` : ''}`;
 }
 
 function evolutionLine(s) {
@@ -686,7 +714,7 @@ function evolutionLine(s) {
 }
 
 function showVariant(index, shiny) {
-  const s = species[entries.get(view.key).id - 1], v = variantsOf(s)[index];
+  const s = speciesOf(entries.get(view.key)), v = variantsOf(s)[index];
   Object.assign(view, { variant: v, shiny: shiny && !v.noShiny, index });
   const [a, b = a] = v.types.map(t => TYPES[t][1]);
   ficha.style.setProperty('--a', a);
@@ -702,6 +730,7 @@ function showVariant(index, shiny) {
   loadTexts().then(t => view.variant === v && renderBody(t)).catch(() => {});
   $('#look').setAttribute('aria-pressed', view.shiny);
   $('#look').hidden = Boolean(v.noShiny);
+  $('#cry').hidden = !v.id;
   renderMarks();
   loadStage();
 }
@@ -710,7 +739,7 @@ function renderWhere() {
   const { variant: v } = view;
   const sources = games.filter(g => v.key && g.keys.has(v.key)).sort((x, y) => have.games.has(y.id) - have.games.has(x.id));
   $('#where').innerHTML = sources.map(g => `<button data-game="${g.id}" class="${have.games.has(g.id) ? 'on' : ''}" style="--c:${g.color}">${have.games.has(g.id) ? icon('check') : ''}${g.name}</button>`).join('')
-    || `<p>${v.key ? 'Solo por evento, regalo o traslado desde otros juegos o aplicaciones.' : 'Es una forma temporal de combate: no se guarda en la caja.'}</p>`;
+    || `<p>${v.place ?? (v.key ? 'Solo por evento, regalo o traslado desde otros juegos o aplicaciones.' : 'Es una forma temporal de combate: no se guarda en la caja.')}</p>`;
 }
 
 function renderMarks() {
@@ -733,14 +762,16 @@ async function loadStage() {
   note.className = '';
   for (const b of document.querySelectorAll('#as button')) b.setAttribute('aria-pressed', b.dataset.as === (v.model ? look : 'image'));
   $('#as [data-as=model]').disabled = !v.model;
-  if (!v.model) { note.textContent = 'Aún no hay modelo 3D'; return; }
+  if (!v.model) { note.textContent = v.id ? 'Aún no hay modelo 3D' : ''; return; }
   if (look === 'image') { note.textContent = ''; return; }
   note.textContent = 'Cargando 3D';
   note.className = 'busy';
   try {
-    viewer ??= (await import('./viewer.js')).createViewer(canvas);
+    viewerReady ??= import('./viewer.js').then(m => m.createViewer(canvas));
+    viewer = await viewerReady;
     if (token !== view.token) return;
     const [height] = await loadTexts().then(t => measures(t, v), () => [0]);
+    if (token !== view.token) return;
     const done = await viewer.show(v.gen, `${num(v.id)}_${v.model}`, shiny, height / 10);
     if (!done || token !== view.token) return;
     ficha.classList.add('live');
@@ -750,6 +781,7 @@ async function loadStage() {
     view.height = height;
     noteSize();
   } catch (error) {
+    if (!viewer) viewerReady = null;
     if (token !== view.token || error.name === 'AbortError') return;
     note.className = '';
     note.textContent = navigator.onLine ? 'Imagen: el modelo 3D no ha cargado' : 'Imagen: sin conexión para el 3D';
@@ -792,7 +824,7 @@ $('#info').addEventListener('click', e => {
   if (variant) showVariant(+variant, view.shiny);
   if (open && open !== view.key) renderFicha(open);
   if (game) {
-    if (!$('#sheet').hidden) history.back(); // La ficha se abrió desde un juego: se vuelve a él.
+    if (isOpen($('#sheet'))) history.back(); // La ficha se abrió desde un juego: se vuelve a él.
     openGame(game);
   }
 });
@@ -800,6 +832,7 @@ $('#info').addEventListener('click', e => {
 // ---------- Arranque ----------
 history.replaceState({ depth: 0 }, '');
 go('pokedex');
+if (unreadable) toast('No se ha podido leer tu colección', 'Recuperar copia', () => go('progreso'));
 navigator.storage?.persist?.();
 (window.requestIdleCallback ?? setTimeout)(() => loadTexts().catch(() => {}));
 
