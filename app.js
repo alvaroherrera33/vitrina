@@ -90,13 +90,13 @@ const offered = () => games.filter(g => { const id = g.of || g.id; return haveEd
 const reachable = () => new Set(myGames().flatMap(g => [...g.keys]));
 
 // ---------- Rejilla ----------
-const ui = { tab: 'pokedex', mode: 'own', section: 'species', status: 'all', region: 0, type: 0, game: '', q: '', games: 'all' };
+const ui = { tab: 'pokedex', mode: 'own', section: 'species', status: 'all', region: 0, type: 0, game: '', group: '', q: '', games: 'all' };
 let shown = [];
 const picked = new Set();
 const FOLDS = 'vitrina-plegadas';
 const folds = new Set(JSON.parse(localStorage.getItem(FOLDS) ?? '[]'));
 const inSection = () => (ui.section === 'species' ? species : forms).filter(e => !(ui.mode === 'shiny' && e.noShiny));
-const searching = () => Boolean(ui.q || ui.region || ui.type || ui.game);
+const searching = () => Boolean(ui.q || ui.region || ui.type || ui.game || ui.group);
 
 function matches() {
   const q = nameKey(ui.q), number = /^\d+$/.test(q) && String(+q);
@@ -105,7 +105,7 @@ function matches() {
     const got = have[ui.mode].has(e.key);
     return (ui.status === 'all' || (ui.status === 'have' ? got : !got))
       && (!mine || mine.has(e.key)) && (!game || game.keys.has(e.key))
-      && (!ui.region || e.gen === ui.region) && (!ui.type || e.types.includes(ui.type))
+      && (!ui.region || e.gen === ui.region) && (!ui.group || e.group === ui.group) && (!ui.type || e.types.includes(ui.type))
       && (!q || (number ? String(e.id).startsWith(number) : nameKey(`${e.name} ${e.form ? e.label : ''}`).includes(q)));
   });
 }
@@ -169,7 +169,7 @@ function renderTools() {
   $('meta[name=theme-color]').content = ui.mode === 'shiny' ? '#ebe6fb' : '#dff3ef';
   for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', b.dataset.mode === ui.mode);
   const active = [
-    ui.section === 'forms' && ['section', 'Formas'], ui.region && ['region', generation(ui.region)], ui.type && ['type', TYPES[ui.type][0]],
+    ui.section === 'forms' && ['section', 'Formas'], ui.group && ['group', GROUPS[ui.group]], ui.region && ['region', generation(ui.region)], ui.type && ['type', TYPES[ui.type][0]],
     ui.game && ['game', gameById.get(ui.game).name],
   ].filter(Boolean);
   $('#status').innerHTML = active.map(([k, label]) => `<button class="chip token" data-drop="${k}">${label}${icon('x')}</button>`).join('')
@@ -179,8 +179,8 @@ function renderTools() {
   badge.textContent = active.length;
 }
 const refresh = () => { renderTools(); renderGrid(); };
-const filter = change => { Object.assign(ui, change); refresh(); };
-const DEFAULTS = { section: 'species', status: 'all', region: 0, type: 0, game: '', q: '' };
+const filter = change => { Object.assign(ui, 'section' in change && { group: '' }, change); refresh(); };
+const DEFAULTS = { section: 'species', status: 'all', region: 0, type: 0, game: '', group: '', q: '' };
 const clearFilters = (change = {}) => { $('#q').value = ''; filter({ ...DEFAULTS, ...change }); };
 
 // ---------- Modo edición ----------
@@ -479,7 +479,7 @@ function renderProgress() {
       ? `<b>${next}</b><span>te faltan y puedes conseguirlos en ${have.games.size === 1 ? 'tu juego' : `tus ${have.games.size} juegos`}</span>`
       : '<b>?</b><span>Marca tus juegos para ver qué puedes conseguir ya</span>'}${icon('next')}</button>
     <h2>Generaciones</h2><div class="card">${REGIONS.map((r, i) => line(`${i + 1}.ª ${r}`, species.filter(s => s.gen === i + 1), `data-region="${i + 1}"`)).join('')}</div>
-    <h2>Formas y variantes</h2><div class="card">${Object.entries(GROUPS).map(([g, name]) => line(name, forms.filter(f => f.group === g), 'data-forms')).join('')}</div>
+    <h2>Formas y variantes</h2><div class="card">${Object.entries(GROUPS).map(([g, name]) => line(name, forms.filter(f => f.group === g), `data-forms="${g}"`)).join('')}</div>
     <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p>
       <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}</p>
       <div class="actions"><button id="import">Recuperar</button><button class="solid" id="export">Guardar copia</button></div></div>
@@ -493,7 +493,7 @@ $('#progreso').addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.region) { ui.mode = 'own'; showInGrid({ region: +b.dataset.region }); }
-  else if ('forms' in b.dataset) { ui.mode = 'own'; showInGrid({ section: 'forms' }); }
+  else if ('forms' in b.dataset) { ui.mode = 'own'; showInGrid({ section: 'forms', group: b.dataset.forms }); }
   else if (b.dataset.ring) { ui.mode = b.dataset.ring; showInGrid({ status: 'have' }); }
   else if ('here' in b.dataset) have.games.size ? (ui.mode = 'own', showInGrid({ status: 'here' })) : go('juegos');
   else if (b.id === 'choosepack') $('#packfile').click();
@@ -662,6 +662,7 @@ function renderFicha(key, shiny = view.shiny) {
     $('#facts').previousElementSibling.hidden = !t.facts[s.id - 1].length;
     $('#stats').innerHTML = stats.map((n, i) => `<div><span>${STATS[i]}</span><b>${n}</b><span class="bar"><i style="width:${Math.min(100, n / 1.8)}%"></i></span></div>`).join('');
   }).catch(() => { $('#flavor').textContent = 'Sin conexión: no se ha podido cargar la descripción.'; });
+  if (!view.list.includes(key)) view.list = species.map(s => s.key);
   const at = view.list.indexOf(key);
   $('#prev').disabled = at < 1;
   $('#next').disabled = at < 0 || at === view.list.length - 1;

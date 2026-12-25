@@ -300,11 +300,12 @@ function parseClip(text) {
 const STEP = 2300;
 
 // «body» mueve los huesos y se puede fundir con otra animación; «face» elige dibujo de ojos y boca y piezas visibles, que solo saltan.
-/** Reparte en BLEND fotogramas un cambio de postura que el original hace de golpe. */
+/** Reparte en BLEND fotogramas un cambio de postura que el original hace de golpe: tras el corte o, si es negativo, antes. */
 function soften(values, size, cut) {
-  const from = values.slice((cut - 1) * size, cut * size);
-  for (let k = 0; k < BLEND && (cut + k + 1) * size <= values.length; k++) {
-    const at = (cut + k) * size, u = (k + 1) / (BLEND + 1), s = u * u * (3 - 2 * u);
+  const back = cut < 0, edge = back ? -cut : cut - 1, from = values.slice(edge * size, (edge + 1) * size);
+  for (let k = 0; k < BLEND; k++) {
+    const at = (back ? edge - 1 - k : cut + k) * size, u = (k + 1) / (BLEND + 1), s = u * u * (3 - 2 * u);
+    if (at < 0 || at + size > values.length) return;
     if (size === 4) Quaternion.slerpFlat(values, at, from, 0, values, at, s);
     else for (let c = 0; c < size; c++) values[at + c] = from[c] + (values[at + c] - from[c]) * s;
   }
