@@ -421,10 +421,12 @@ async function loadModel(gen, key, rare, renderer, signal) {
           continue;
         }
         const { value } = target, { z, w } = value, along = axis || axes;
+        // Color y capa se desplazan antes de escalar: medio paso en una hoja a escala 2 es una columna entera. El vertical cuenta hacia abajo.
+        const [su, sv] = uniform === 'stC' || uniform === 'stL' ? [value.x, value.y] : [1, 1];
         // Las volutas son una hoja de 8 dibujos: se salta de uno a otro, sin pasar por medio.
         const cell = defines?.PUFF ? u => Math.round(u * 8) / 8 : u => u;
-        if (along !== 'V') drivers.push(() => { value.z = z + cell(node.position.x * 100); });
-        if (along !== 'U') drivers.push(() => { value.w = w + node.position[along === 'V' ? 'x' : 'y'] * 100; });
+        if (along !== 'V') drivers.push(() => { value.z = z + cell(node.position.x * 100) * su; });
+        if (along !== 'U') drivers.push(() => { value.w = w - node.position[along === 'V' ? 'x' : 'y'] * 100 * sv; });
       }
     } else if (name.startsWith('CusAnimVis_') && !node.parent.name.startsWith('CusAnimVis_')) drivers.push(() => { node.visible = ALWAYS_SHOWN.has(name) || Math.abs(node.position.x) > .005; });
   });
