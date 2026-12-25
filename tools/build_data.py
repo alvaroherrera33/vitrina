@@ -13,6 +13,12 @@ from games import GAMES, obtainable
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CSV = pathlib.Path(sys.argv[1])
 ES, EN = '7', '9'
+# Fuera de la Pokédex nacional: no cuentan en los totales. Textos con el formato de text.json: descripción, categoría, altura y peso.
+SPECIALS = [{
+    'key': 'palidachu', 'name': 'Palidachu', 'types': [13], 'place': 'Pokémon Pokopia, en Nintendo Switch 2.',
+    'img': 'https://images.wikidexcdn.net/mwuploads/wikidex/f/f6/latest/20251113144542/Palidachu.png',
+    'text': ['Una Pikachu muy pálida, con las orejas caídas y la cola más pequeña de lo habitual.', '', 4, 60],
+}]
 REGIONS = {'alola': ('Alola', '61_00'), 'galar': ('Galar', '00_31'), 'hisui': ('Hisui', '00_41'), 'paldea': ('Paldea', '00_51')}
 CAPS = ['original-cap', 'hoenn-cap', 'sinnoh-cap', 'unova-cap', 'kalos-cap', 'alola-cap', 'partner-cap', 'world-cap']
 TEMPORARY = {'castform', 'cherrim', 'darmanitan', 'meloetta', 'aegislash', 'wishiwashi', 'minior', 'eternatus-eternamax', 'mimikyu', 'cramorant', 'eiscue', 'morpeko', 'palafin', 'xerneas', 'zygarde-complete'}
@@ -67,7 +73,7 @@ species = rows('pokemon_species')
 pokemon = {r['id']: r for r in rows('pokemon')}
 names = spanish('pokemon_species_names', 'pokemon_species_id', 'name')
 genera = spanish('pokemon_species_names', 'pokemon_species_id', 'genus')
-form_names = {r['pokemon_form_id']: r['form_name'] for r in rows('pokemon_form_names') if r['local_language_id'] == ES}
+form_names = {r['pokemon_form_id']: r['form_name'].replace('Tipo: ', 'Tipo ') for r in rows('pokemon_form_names') if r['local_language_id'] == ES}
 types = collections.defaultdict(list)
 for r in sorted(rows('pokemon_types'), key=lambda r: int(r['slot'])):
     types[r['pokemon_id']].append(int(r['type_id']))
@@ -102,7 +108,7 @@ for s in species:
     base_model = model(sid, gen, MODEL_KEYS.get(default['identifier']), '00_00', f'{11 + plain.index(default)}_00', '11_00', '00_31', '00_41', '00_51')
     rank = 3 if s['is_mythical'] == '1' else 2 if s['is_legendary'] == '1' else 1 if s['is_baby'] == '1' else 0
     label = FORM_NAMES.get(default['identifier']) or form_names.get(default['id']) if len(plain) > 1 and ident not in SKIP_SPECIES else None
-    dex.append([names[s['id']], types[default['pokemon_id']], gen, base_model, rank, label or 0])
+    dex.append([names[s['id']], types[default['pokemon_id']], gen, base_model, rank, label if label and label != names[s['id']] else 0])
 
     for f in everything:
         fid, form_id = f['identifier'], f['form_identifier']
@@ -188,6 +194,10 @@ for e in rows('pokemon_evolution'):
     text = condition(e)
     if e['is_default'] == '1' and all(text != t for _, t in ways[e['evolved_species_id']]):
         ways[e['evolved_species_id']].append((region, text))
+EVOLUTION_NOTES = {
+    678: 'Nv. 25', 745: 'Nv. 25 de día / Nv. 25 de noche / Nv. 25 al atardecer (Ritmo Propio)',
+    902: 'Forma Raya Blanca: recibe daño de retroceso sin debilitarse', 916: 'Nv. 18',
+}
 evolution = {}
 for s in species:
     if not s['evolves_from_species_id']:
@@ -196,6 +206,8 @@ for s in species:
     main = [t for r, t in options if not r][:2]
     regional = {r: f'{REGIONS[r][0]}: {t}' for r, t in reversed(options) if r}
     evolution[int(s['id'])] = [int(s['evolves_from_species_id']), ' / '.join(main + list(regional.values())) or 'Evolución especial']
+for sid, note in EVOLUTION_NOTES.items():
+    evolution[sid][1] = note
 
 # ---------- Textos y medidas ----------
 flavor, order = {}, {v['id']: int(v['version_group_id']) for v in rows('versions')}
@@ -221,6 +233,6 @@ groups = {
 
 games = obtainable(rows, species, pokemon, forms)
 dump = lambda name, data: (ROOT / 'data' / name).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
-dump('dex.json', {'dex': dex, 'forms': forms, 'views': views, 'evo': evolution, 'games': games, 'groups': groups})
+dump('dex.json', {'dex': dex, 'forms': forms, 'views': views, 'evo': evolution, 'games': games, 'groups': groups, 'specials': SPECIALS})
 dump('text.json', text)
 print(len(dex), 'especies,', len(forms), 'formas,', sum(map(len, views.values())), 'vistas,', len(games), 'juegos')

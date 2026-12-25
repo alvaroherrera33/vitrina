@@ -45,11 +45,11 @@ GAMES = [
     ('y', 'Y', 6, 'Nintendo 3DS', 'd23a4a', dict(v=[24], plus={142})),
     ('omega-ruby', 'Rubí Omega', 6, 'Nintendo 3DS', 'b8232f', dict(v=[25], dex=[15], minus=BLUE | {385})),
     ('alpha-sapphire', 'Zafiro Alfa', 6, 'Nintendo 3DS', '1d4fa3', dict(v=[26], dex=[15], minus=RED | {385})),
-    ('sun', 'Sol', 7, 'Nintendo 3DS', 'f08c2a', dict(v=[27])),
-    ('moon', 'Luna', 7, 'Nintendo 3DS', '5b62b8', dict(v=[28])),
-    ('ultra-sun', 'Ultrasol', 7, 'Nintendo 3DS', 'e2622b', dict(v=[29])),
-    ('ultra-moon', 'Ultraluna', 7, 'Nintendo 3DS', '7a4fb5', dict(v=[30])),
-    ('lets-go-pikachu', "Let's Go, Pikachu!", 7, 'Nintendo Switch', 'f5cb3a', dict(v=[31], within=[26])),
+    ('sun', 'Sol', 7, 'Nintendo 3DS', 'f08c2a', dict(v=[27], minus={792})),
+    ('moon', 'Luna', 7, 'Nintendo 3DS', '5b62b8', dict(v=[28], minus={791})),
+    ('ultra-sun', 'Ultrasol', 7, 'Nintendo 3DS', 'e2622b', dict(v=[29], minus={792})),
+    ('ultra-moon', 'Ultraluna', 7, 'Nintendo 3DS', '7a4fb5', dict(v=[30], minus={791})),
+    ('lets-go-pikachu', "Let's Go, Pikachu!", 7, 'Nintendo Switch', 'f5cb3a', dict(v=[31], within=[26], minus={53})),
     ('lets-go-eevee', "Let's Go, Eevee!", 7, 'Nintendo Switch', 'b67a45', dict(v=[32], within=[26])),
     ('sword', 'Espada', 8, 'Nintendo Switch', '22a3dc', dict(v=[33], within=[27])),
     ('sword-pass', 'Espada: Pase de expansión', 8, 'Nintendo Switch', '1c83b8', dict(v=[35, 36], within=[28, 29], of='sword')),
@@ -140,7 +140,7 @@ REGIONAL_HOME = {
 }
 SCARLET_ALOLA, VIOLET_ALOLA = {37, 38}, {27, 28}
 BLUEBERRY_ALOLA = {50, 51, 74, 75, 76, 88, 89, 103}
-VERSION_FORMS = {'tauros-paldea-blaze-breed': {'scarlet'}, 'tauros-paldea-aqua-breed': {'violet'}, 'basculin-white-striped': {'legends-arceus'},
+VERSION_FORMS = {'tauros-paldea-blaze-breed': {'scarlet'}, 'tauros-paldea-aqua-breed': {'violet'}, 'basculin-white-striped': {'legends-arceus', 'scarlet-dlc', 'violet-dlc'},
                  'floette-eternal': {'legends-za'}, 'dialga-origin': {'legends-arceus'}, 'palkia-origin': {'legends-arceus'}}
 
 
