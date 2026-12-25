@@ -72,7 +72,8 @@ def wanted():
                     path = (value[0] if '/' in value[0] else f'{folder(value[0][2:12])}textures/{value[0]}') + '.png'
                     out[path] = ('unity', path, 'texture')
         for code in info.get('a') or '':
-            path = f'{folder(key)}ac/pm{key}_{CLIPS[code]}.anim'
+            source = info.get('d', key)
+            path = f'{folder(source)}ac/pm{source}_{CLIPS[code]}.anim'
             out[path] = ('unity', path, 'clip')
     return out
 

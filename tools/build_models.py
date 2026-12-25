@@ -145,6 +145,19 @@ def main():
             diff = {p: v for p, v in m.items() if base.get(p) != v} | {p: None for p in base if p not in m}
             if diff:
                 entry['r'][k] = diff
+    # Las formas sin animación propia comparten esqueleto con la forma anterior que sí la tiene.
+    for models in gens.values():
+        animated = [k for k, v in models.items() if 'w' in v.get('a', '')]
+        for k, v in models.items():
+            source = max((a for a in animated if a[:4] == k[:4] and a[7:] == k[7:] and a < k), default=None)
+            if source and 'a' not in v:
+                v['a'], v['d'] = models[source]['a'], source
+    # Fotogramas en los que el cuerpo cambia de postura de golpe; el visor los suaviza.
+    cuts = json.load(open(os.path.join(os.path.dirname(__file__), 'cuts.json')))
+    for models in gens.values():
+        for k, v in models.items():
+            if v.get('d', k) in cuts:
+                v['j'] = cuts[v.get('d', k)]
     folders = {k: v for k, v in bundle.items()}
     for gen, models in gens.items():
         text = json.dumps(models)
