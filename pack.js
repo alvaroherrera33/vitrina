@@ -51,7 +51,7 @@ export async function readClip(response) {
       const size = field === 't' ? 1 : kind === 'Rotation' ? 4 : 3;
       keys.forEach((key, k) => {
         const values = Array.from({ length: size }, (_, c) => floats[at + c * keys.length + k]);
-        key[field] = field === 't' ? values[0] : values.every(isFinite) ? values : null;
+        key[field] = field === 't' ? values[0] : values;
       });
       at += size * keys.length;
     }

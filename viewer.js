@@ -258,8 +258,8 @@ function buildMaterial(m, texture) {
 
 /* ---------- Animación de Unity ---------- */
 
-const FPS = 30;
-const numbers = line => line.match(/-?\d[\d.eE+-]*/g).map(Number);
+const FPS = 60, BLEND = 6;
+const numbers = line => line.match(/-?(?:Infinity|\d[\d.eE+-]*)/g).map(Number);
 
 function eulerToQuaternions(degrees) {
   const out = new Float32Array(degrees.length / 3 * 4), e = new Euler(), q = new Quaternion();
@@ -288,8 +288,7 @@ function parseClip(text) {
       const bone = /\n    path: (.*)/.exec(block)?.[1].split('/').pop();
       const keys = block.split('- serializedVersion: 3').slice(1).map(k => {
         const field = f => numbers(new RegExp(`${f}: \\{(.*)\\}`).exec(k)[1].replace(/[xyzw]:/g, ''));
-        const slope = f => (/Infinity/.test(new RegExp(`${f}: \\{(.*)\\}`).exec(k)[1]) ? null : field(f));
-        return { t: +/time: (\S+)/.exec(k)[1], v: field('value'), i: slope('inSlope'), o: slope('outSlope') };
+        return { t: +/time: (\S+)/.exec(k)[1], v: field('value'), i: field('inSlope'), o: field('outSlope') };
       });
       curves.push({ kind, bone, keys });
     }
@@ -297,8 +296,22 @@ function parseClip(text) {
   return { duration: +/m_StopTime: (\S+)/.exec(text)[1], curves };
 }
 
-function buildClip({ duration, curves }, bones, name) {
-  const tracks = [];
+// InterpolateDiscrete de three.js: mantiene cada valor hasta el siguiente.
+const STEP = 2300;
+
+// «body» mueve los huesos y se puede fundir con otra animación; «face» elige dibujo de ojos y boca y piezas visibles, que solo saltan.
+/** Reparte en BLEND fotogramas un cambio de postura que el original hace de golpe. */
+function soften(values, size, cut) {
+  const from = values.slice((cut - 1) * size, cut * size);
+  for (let k = 0; k < BLEND && (cut + k + 1) * size <= values.length; k++) {
+    const at = (cut + k) * size, u = (k + 1) / (BLEND + 1), s = u * u * (3 - 2 * u);
+    if (size === 4) Quaternion.slerpFlat(values, at, from, 0, values, at, s);
+    else for (let c = 0; c < size; c++) values[at + c] = from[c] + (values[at + c] - from[c]) * s;
+  }
+}
+
+function buildClip({ duration, curves }, bones, name, cuts = []) {
+  const body = [], face = [];
   for (const { kind, bone, keys } of curves) {
     const node = bones.get(bone), [size, sign, Track, property] = CURVES[kind];
     if (!node) continue;
@@ -311,16 +324,19 @@ function buildClip({ duration, curves }, bones, name) {
       const d = b ? b.t - a.t : 0, s = d ? Math.min(1, Math.max(0, (t - a.t) / d)) : 0, s2 = s * s, s3 = s2 * s;
       let norm = 0;
       for (let c = 0; c < size; c++) {
-        const x = !b || !a.o || !b.i ? a.v[c]
+        // Una pendiente infinita es un salto, y solo de esa componente.
+        const x = !b || !isFinite(a.o[c]) || !isFinite(b.i[c]) ? a.v[c]
           : (2 * s3 - 3 * s2 + 1) * a.v[c] + (s3 - 2 * s2 + s) * d * a.o[c] + (3 * s2 - 2 * s3) * b.v[c] + (s3 - s2) * d * b.i[c];
         values[f * size + c] = x * sign[c];
         norm += x * x;
       }
       if (size === 4) for (let c = 0; c < 4; c++) values[f * 4 + c] /= Math.sqrt(norm) || 1;
     }
-    tracks.push(new Track(`${node.uuid}.${property}`, times, kind === 'Euler' ? eulerToQuaternions(values) : values));
+    const drawn = bone.startsWith('CusAnim'), poses = kind === 'Euler' ? eulerToQuaternions(values) : values;
+    if (!drawn && count > 1) for (const cut of cuts) soften(poses, poses.length / count, cut);
+    (drawn ? face : body).push(new Track(`${node.uuid}.${property}`, times, poses, drawn ? STEP : undefined));
   }
-  return new AnimationClip(name, duration, tracks);
+  return { duration, body: new AnimationClip(name, duration, body), face: new AnimationClip(`${name}-face`, duration, face) };
 }
 
 /* ---------- Carga ---------- */
@@ -421,17 +437,18 @@ async function loadModel(gen, key, rare, renderer, signal) {
   }
 
   const clip = async code => {
-    const file = await fetchFile(clipPath(folders, key, code), signal);
+    const file = await fetchFile(clipPath(folders, info.d ?? key, code), signal);
     const parsed = await (isPacked(file, CLIP) ? readClip(file) : file.text().then(parseClip));
     parsed.curves = parsed.curves.filter(c => c.kind !== 'Scale' || !FLAME_BONES[key]?.test(c.bone));
-    return buildClip(parsed, bones, code);
+    return buildClip(parsed, bones, code, info.j?.[code]);
   };
   const actions = info.a ?? '';
   const idleCode = actions.includes('w') ? 'w' : actions.includes('l') ? 'l' : null;
   const [idle, loop] = await Promise.all([idleCode, idleCode === 'w' && actions.includes('l') && 'l'].map(code => code ? clip(code).catch(() => null) : null).concat(pending));
   // El bucle (fuego, humo, alas) suena siempre por encima: los demás clips no tocan sus nodos.
-  const looped = new Set(loop?.tracks.map(t => t.name));
-  const underLoop = c => { if (c) c.tracks = c.tracks.filter(t => !looped.has(t.name)); return c; };
+  const parts = c => c ? [c.body, c.face] : [];
+  const looped = new Set(parts(loop).flatMap(c => c.tracks.map(t => t.name)));
+  const underLoop = clip => { for (const c of parts(clip)) c.tracks = c.tracks.filter(t => !looped.has(t.name)); return clip; };
   return {
     root: gltf.scene, time, idle: underLoop(idle), loop, clip: code => clip(code).then(underLoop), drive: () => drivers.forEach(d => d()), moves: [...actions].filter(c => 'rbt'.includes(c)),
     dispose() {
@@ -444,7 +461,7 @@ async function loadModel(gen, key, rare, renderer, signal) {
 
 /* ---------- Visor ---------- */
 
-const YAW = .42, FILL = .94;
+const YAW = .42, FILL = .94, FADE = .3, UP = new Vector3(0, 1, 0);
 
 // Persona de 1,70 m hecha con cápsulas, en metros y con los pies en el suelo.
 function buildPerson() {
@@ -483,7 +500,9 @@ export function createViewer(canvas) {
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: .08, rotateSpeed: .9, minPolarAngle: .5, maxPolarAngle: 1.9 });
 
-  let model = null, mixer = null, idleAction = null, abort = null, last = 0, frame = 0, move = 0;
+  let model = null, mixer = null, abort = null, last = 0, frame = 0, move = 0;
+  // «cast» guarda las acciones del cuerpo que aún pesan y con cuánto entraron en el fundido hacia «lead».
+  let lead = null, face = null, cast = new Map(), blend = 1, resting = null, goal = null;
   let person = null, comparing = false, height = 0;
 
   function resize() {
@@ -496,29 +515,66 @@ export function createViewer(canvas) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
-  // Mide la silueta vista desde la cámara inicial en varios momentos del reposo: así nada se sale al aletear.
-  function frameModel() {
-    const silhouette = new Box3(), points = [], point = new Vector3(), up = new Vector3(0, 1, 0);
-    stage.scale.setScalar(1);
+  /** Puntos del modelo en varios momentos de una animación, sin alterar la que está en marcha. */
+  function trace(clip, samples, detail) {
+    const probe = new AnimationMixer(model.root), points = [], point = new Vector3();
+    const position = stage.position.clone(), scale = stage.scale.x, real = model.root.scale.x;
     stage.position.set(0, 0, 0);
+    stage.scale.setScalar(1);
     model.root.scale.setScalar(1);
-    if (person) person.visible = false;
-    const samples = model.idle ? 12 : 1;
+    for (const c of [clip, model.loop]) if (c) for (const part of [c.body, c.face]) probe.clipAction(part).play();
     for (let i = 0; i < samples; i++) {
-      mixer.setTime(model.idle ? model.idle.duration * i / samples : 0);
+      probe.setTime(clip ? clip.duration * i / samples : 0);
       model.drive();
       stage.updateMatrixWorld(true);
       model.root.traverseVisible(o => {
         if (!o.isMesh || o.renderOrder === 2) return;
-        const { count } = o.geometry.attributes.position, step = Math.ceil(count / 600);
-        for (let v = 0; v < count; v += step) {
-          silhouette.expandByPoint(o.getVertexPosition(v, point).applyMatrix4(o.matrixWorld).applyAxisAngle(up, -YAW));
-          points.push(point.clone());
-        }
+        const { count } = o.geometry.attributes.position, step = Math.ceil(count / detail);
+        for (let v = 0; v < count; v += step) points.push(o.getVertexPosition(v, point).applyMatrix4(o.matrixWorld).clone());
       });
     }
-    mixer.setTime(0);
+    probe.stopAllAction();
+    model.drive();
+    stage.position.copy(position);
+    stage.scale.setScalar(scale);
+    model.root.scale.setScalar(real);
+    return points;
+  }
+
+  const lens = () => {
+    const slope = Math.tan(camera.fov * Math.PI / 360);
+    return { slope, distance: .56 / slope };
+  };
+
+  /** Escala y centro con los que esos puntos llenan la pantalla vistos desde ese giro. */
+  function fit(points, yaw) {
+    const turned = points.map(p => p.clone().applyAxisAngle(UP, -yaw)), box = new Box3().setFromPoints(turned);
+    const center = box.getCenter(new Vector3()), size = box.getSize(new Vector3());
+    const { slope, distance } = lens(), pitch = Math.atan(.16);
+    const across = slope * camera.aspect, [sin, cos] = [Math.sin(pitch), Math.cos(pitch)];
+    let scale = 1 / (Math.max(size.y, size.x / camera.aspect) || 1);
+    // Con perspectiva lo cercano se ve mayor: se ajusta sobre los puntos ya proyectados.
+    for (let pass = 0; pass < 5; pass++) {
+      let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+      for (const p of turned) {
+        const x = p.x - center.x, y = p.y - center.y, z = p.z - center.z, depth = distance / scale - y * sin - z * cos;
+        const h = x / depth / across, k = (y * cos - z * sin) / depth / slope;
+        left = Math.min(left, h); right = Math.max(right, h); low = Math.min(low, k); high = Math.max(high, k);
+      }
+      center.x += (left + right) / 2 * across * distance / scale;
+      center.y += (low + high) / 2 * slope * distance / scale / cos;
+      scale *= FILL / Math.max((right - left) / 2, (high - low) / 2, .001);
+    }
+    return { scale, center: center.applyAxisAngle(UP, yaw) };
+  }
+
+  function frameModel() {
+    const points = trace(model.idle, model.idle ? 12 : 1, 600), silhouette = new Box3();
+    if (person) person.visible = false;
+    model.root.scale.setScalar(1);
     if (comparing) {
+      const turned = points.map(p => p.clone().applyAxisAngle(UP, -YAW));
+      silhouette.setFromPoints(turned);
       // Los modelos vienen en metros, menos los Gigamax, que vienen encogidos.
       const { x, y, z } = silhouette.getSize(new Vector3()), longest = Math.max(x, y, z), real = longest < height / 2 ? height / longest : 1;
       model.root.scale.setScalar(real);
@@ -528,48 +584,85 @@ export function createViewer(canvas) {
       if (!person) stage.add(person = buildPerson());
       person.visible = true;
       const left = silhouette.min.x - PERSON.width * .5 - (silhouette.max.x - silhouette.min.x) * .08 - .1, depth = (silhouette.min.z + silhouette.max.z) / 2;
-      person.position.set(left, 0, depth).applyAxisAngle(up, YAW);
+      person.position.set(left, 0, depth).applyAxisAngle(UP, YAW);
       person.rotation.y = YAW;
-      points.push(new Vector3(left - PERSON.width / 2, 0, depth), new Vector3(left, PERSON.height, depth));
-      silhouette.setFromPoints(points);
+      points.push(...[new Vector3(left - PERSON.width / 2, 0, depth), new Vector3(left, PERSON.height, depth)].map(p => p.applyAxisAngle(UP, YAW)));
     }
-    const center = silhouette.getCenter(new Vector3()), size = silhouette.getSize(new Vector3());
-    const slope = Math.tan(camera.fov * Math.PI / 360), distance = .56 / slope, pitch = Math.atan(.16);
-    const across = slope * camera.aspect, [sin, cos] = [Math.sin(pitch), Math.cos(pitch)];
-    let scale = 1 / (Math.max(size.y, size.x / camera.aspect) || 1);
-    // Con perspectiva lo cercano se ve mayor: se ajusta sobre los puntos ya proyectados.
-    for (let pass = 0; pass < 5; pass++) {
-      let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
-      for (const p of points) {
-        const x = p.x - center.x, y = p.y - center.y, z = p.z - center.z, depth = distance / scale - y * sin - z * cos;
-        const h = x / depth / across, k = (y * cos - z * sin) / depth / slope;
-        left = Math.min(left, h); right = Math.max(right, h); low = Math.min(low, k); high = Math.max(high, k);
-      }
-      center.x += (left + right) / 2 * across * distance / scale;
-      center.y += (low + high) / 2 * slope * distance / scale / cos;
-      scale *= FILL / Math.max((right - left) / 2, (high - low) / 2, .001);
-    }
-    stage.scale.setScalar(scale);
-    stage.position.copy(center.applyAxisAngle(up, YAW)).multiplyScalar(-scale);
+    goal = resting = { points, ...fit(points, YAW) };
+    stage.scale.setScalar(goal.scale);
+    stage.position.copy(goal.center).multiplyScalar(-goal.scale);
+    const { distance } = lens();
     camera.position.set(Math.sin(YAW), .16, Math.cos(YAW)).normalize().multiplyScalar(distance);
     controls.target.set(0, 0, 0);
     Object.assign(controls, { minDistance: distance * .45, maxDistance: distance * 1.5 });
     controls.update();
   }
 
+  /** Encuadre de una acción: se aleja lo justo para que quepa, sin perseguir lo que lanza lejos. */
+  function frameAction(clip) {
+    const yaw = controls.getAzimuthalAngle(), points = trace(clip, 16, 150).map(p => p.multiplyScalar(model.root.scale.x));
+    const turned = points.map(p => p.clone().applyAxisAngle(UP, -yaw));
+    const [x, y] = ['x', 'y'].map(axis => {
+      const sorted = Float32Array.from(turned, p => p[axis]).sort(), edge = Math.floor(sorted.length * .002);
+      return [sorted[edge], sorted[sorted.length - 1 - edge]];
+    });
+    const near = points.filter((_, i) => turned[i].x >= x[0] && turned[i].x <= x[1] && turned[i].y >= y[0] && turned[i].y <= y[1]);
+    const { scale, center } = fit(resting.points.concat(near), yaw);
+    return { center, scale: Math.max(scale, resting.scale * .4) };
+  }
+
+  function release(action) {
+    action.stop();
+    if (action.loop === LoopOnce) mixer.uncacheClip(action.getClip());
+  }
+
+  /** Pasa a otra animación desde la postura que haya, aunque la anterior siga a medias. */
+  function perform(clip, once) {
+    if (face) release(face);
+    const [body, drawn] = [clip.body, clip.face].map(part => {
+      const action = mixer.clipAction(part);
+      if (once) { action.setLoop(LoopOnce); action.clampWhenFinished = true; }
+      return action;
+    });
+    cast = new Map([...cast.keys()].map(a => [a, a.getEffectiveWeight()]));
+    if (!cast.has(body)) { cast.set(body, 0); body.reset().setEffectiveWeight(cast.size > 1 ? 0 : 1).play(); }
+    blend = cast.size > 1 ? 0 : 1;
+    lead = body;
+    face = drawn.reset().play();
+  }
+
+  function mix(dt) {
+    if (blend === 1) return;
+    blend = Math.min(1, blend + dt / FADE);
+    const share = MathUtils.smoothstep(blend, 0, 1);
+    for (const [action, start] of cast) {
+      action.setEffectiveWeight(start * (1 - share) + (action === lead ? share : 0));
+      if (blend === 1 && action !== lead) { release(action); cast.delete(action); }
+    }
+  }
+
   function clear() {
     abort?.abort();
     mixer?.stopAllAction();
     if (model) { stage.remove(model.root); model.dispose(); }
-    model = mixer = idleAction = null;
+    model = mixer = lead = face = null;
+    cast.clear();
   }
 
   function tick(now) {
     frame = requestAnimationFrame(tick);
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
-    mixer?.update(dt);
-    if (model) { model.time.value += dt; model.drive(); }
+    if (model) {
+      mix(dt);
+      mixer.update(dt);
+      if (lead?.paused) { perform(model.idle); goal = resting; }
+      model.time.value += dt;
+      model.drive();
+      const ease = 1 - Math.exp(-7 * dt), scale = MathUtils.lerp(stage.scale.x, goal.scale, ease);
+      stage.scale.setScalar(scale);
+      stage.position.lerp(goal.center.clone().multiplyScalar(-goal.scale), ease);
+    }
     controls.update();
     renderer.render(scene, camera);
   }
@@ -584,8 +677,8 @@ export function createViewer(canvas) {
       height = metres;
       stage.add(model.root);
       mixer = new AnimationMixer(model.root);
-      if (model.idle) idleAction = mixer.clipAction(model.idle).play();
-      if (model.loop) mixer.clipAction(model.loop).play();
+      if (model.idle) perform(model.idle);
+      if (model.loop) for (const part of [model.loop.body, model.loop.face]) mixer.clipAction(part).play();
       resize();
       frameModel();
       if (!frame) frame = requestAnimationFrame(tick);
@@ -593,23 +686,15 @@ export function createViewer(canvas) {
     },
     get comparing() { return comparing; },
     compare(on) { comparing = on; if (model) frameModel(); },
-    get animated() { return Boolean(idleAction && model?.moves.length); },
+    get animated() { return Boolean(model?.idle && model.moves.length); },
     async play() {
       const current = model;
-      if (!current?.moves.length || !idleAction) return;
+      if (!this.animated) return;
       const code = current.moves[move++ % current.moves.length];
       const clip = await current.clip(code).catch(() => null);
       if (!clip || model !== current) return;
-      const action = mixer.clipAction(clip);
-      action.setLoop(LoopOnce);
-      action.clampWhenFinished = true;
-      action.reset().crossFadeFrom(idleAction, .2).play();
-      const done = ({ action: finished }) => {
-        if (finished !== action) return;
-        mixer.removeEventListener('finished', done);
-        idleAction.reset().crossFadeFrom(action, .25).play();
-      };
-      mixer.addEventListener('finished', done);
+      goal = frameAction(clip);
+      perform(clip, true);
     },
     clear() { clear(); cancelAnimationFrame(frame); frame = 0; renderer.clear(); },
     dispose() { this.clear(); observer.disconnect(); controls.dispose(); renderer.dispose(); },
