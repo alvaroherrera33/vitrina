@@ -1,0 +1,19 @@
+module.exports = async ({ run, load, is }) => {
+  is('sección propia, la primera', await run(`[...document.querySelectorAll('#grid .region')].slice(0, 2).map(r => [r.dataset.region, r.querySelectorAll('.cell').length])`), [['special', 1], ['1', 151]]);
+  is('ficha', await run(`(async () => { cellOf('palidachu').click(); await wait(600); const hidden = s => $(s).hidden || $(s).previousElementSibling?.hidden; return { nombre: $('#info h1').innerText, tipo: $('#types').innerText.trim().toLowerCase(), medidas: [...document.querySelectorAll('#body dd')].map(d => d.innerText),
+    donde: $('#where').innerText, sin3d: $('#as [data-as=model]').disabled, sinGrito: $('#cry').hidden, sinShiny: $('#look').hidden && $('#haveShiny').hidden, sinStats: hidden('#stats'), sinCuriosidades: hidden('#facts'), anterior: $('#prev').disabled }; })()`),
+    { nombre: 'Palidachu', tipo: 'eléctrico', medidas: ['0,4 m', '6 kg'], donde: 'Pokémon Pokopia, en Nintendo Switch 2.', sin3d: true, sinGrito: true, sinShiny: true, sinStats: true, sinCuriosidades: true, anterior: true });
+  is('flechas a los demás y vuelta', await run(`(async () => { await tap('#next', 400); const a = [$('#info h1').innerText, $('#cry').hidden, $('#stats').previousElementSibling.hidden]; await tap('#prev', 400); const b = $('#info h1').innerText; await tap('#ficha [data-close]', 400); return [...a, b]; })()`), ['Bulbasaur', false, false, 'Palidachu']);
+  await run(`mark(['palidachu'])`);
+  is('se registra sin contar en la Pokédex ni marcar a Pikachu', await run(`[store().own, $('#total').innerText.trim(), $('[data-region=special] h2 span').innerText]`), [['palidachu'], '0 de 1025', '1/1']);
+  await run(`mark(['palidachu'], 'shiny')`);
+  is('no tiene shiny', await run(`store().shiny`), []);
+  await load();
+  is('se conserva al recargar', await run(`cellOf('palidachu').classList.contains('on')`));
+  is('quitarlo no toca otras formas', await run(`(async () => { localStorage.vitrina = JSON.stringify({ own: ['25', 'pikachu-female', 'palidachu'] }); return 1; })()`), 1);
+  await load();
+  await run(`mark(['palidachu'], 'drop')`);
+  is('quitado solo él', await run(`store().own`), ['25', 'pikachu-female']);
+  is('búsqueda', await run(`(async () => { $('#q').value = 'palida'; $('#q').dispatchEvent(new Event('input')); await wait(250); return [...document.querySelectorAll('#grid .cell')].map(c => c.dataset.k); })()`), ['palidachu']);
+  is('no sale en shiny', await run(`(async () => { $('#q').value = ''; $('#q').dispatchEvent(new Event('input')); await wait(250); await tap('[data-mode=shiny]'); const r = Boolean(cellOf('palidachu')); await tap('[data-mode=own]'); return r; })()`), false);
+};
