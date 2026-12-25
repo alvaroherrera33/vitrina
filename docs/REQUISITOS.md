@@ -23,5 +23,6 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R17 | Abrir un juego desde la ficha de un Pokémon | La hoja sale encima y, al marcar el juego, la ficha se actualiza |
 | R18 | Ver cada Pokémon en imagen o en 3D | Botón en la ficha; se recuerda la elección |
 | R19 | Unas pocas curiosidades de cada Pokémon | Tres como mucho por ficha; si no hay ninguna, no sale el apartado. Comprobables en los datos y también sin conexión |
+| R20 | Palidachu como ocasión especial, y nada más de Pokopia para no hacer spoilers | Sale arriba en su propia sección. Se registra aparte: no cuenta en los 1025 ni en las formas, ni marca a Pikachu. Sin shiny ni 3D |
 
 Fuera de alcance: Colosseum/XD y juegos secundarios, tótems, tamaños de Pumpkaboo, combinaciones de dulce de Alcremie, sincronización entre dispositivos.

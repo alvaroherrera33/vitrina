@@ -41,6 +41,8 @@ Datos, visor 3D, rejilla y edición, juegos, ficha, copia y PWA, pruebas a 412 y
 
 ## Límites conocidos
 
+- La imagen de Palidachu no va en el paquete sin conexión: se pide a la red la primera vez y queda guardada en el móvil. El original está en `pack/palidachu.png`, que no se publica.
+- El paquete instalado no lleva versión: si algún día cambian las imágenes o los modelos, hay que volver a descargarlo a mano.
 - Sin modelo 3D (se ve la imagen y se avisa): 48 megas de Leyendas Pokémon: Z-A y la forma astral de Terapagos.
 - Qué sale en cada juego es aproximado: hasta la 8.ª generación, por capturas más evoluciones y crías; en Diamante Brillante, Perla Reluciente, Leyendas, Escarlata y Púrpura, por la Pokédex regional menos los exclusivos de la otra edición.
 - Las portadas de GameTDB (Perla, Espada, Escudo y sus pases) no se pueden reducir en el móvil. Si wsrv.nl falla se ve la original, pero no queda guardada.
