@@ -22,6 +22,6 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R16 | Comparar el tamaño con una persona en 3D | La escala coincide con la altura de la Pokédex, también en Gigamax |
 | R17 | Abrir un juego desde la ficha de un Pokémon | La hoja sale encima y, al marcar el juego, la ficha se actualiza |
 | R18 | Ver cada Pokémon en imagen o en 3D | Botón en la ficha; se recuerda la elección |
-| R19 | Unas pocas curiosidades de cada Pokémon | Tres como mucho por ficha; si no hay ninguna, no sale el apartado, comprobables en los datos, también sin conexión |
+| R19 | Unas pocas curiosidades de cada Pokémon | Tres como mucho por ficha; si no hay ninguna, no sale el apartado. Comprobables en los datos y también sin conexión |
 
 Fuera de alcance: Colosseum/XD y juegos secundarios, tótems, tamaños de Pumpkaboo, combinaciones de dulce de Alcremie, sincronización entre dispositivos.

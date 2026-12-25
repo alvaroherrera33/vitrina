@@ -19,6 +19,7 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 
 - **HTML, CSS y JS sin framework ni compilación.** Lo único empaquetado es three.js (`vendor/three.js`), que se descarga al abrir la primera ficha.
 - **three.js y no model-viewer**: los modelos vienen sin texturas y hay que montar el material a mano; model-viewer no lo permite.
+- **Animaciones fieles al original, con retoques contados.** Algunas cambian de postura de golpe; `tools/cuts.json` apunta esos fotogramas y el visor los reparte en seis: detrás del corte o, si el número es negativo, delante (alas que se abren desde un tamaño casi nulo).
 - **Registrar una forma registra su especie**; quitarla no la quita. Registrar un shiny registra también el normal; quitar el normal quita el shiny.
 - **Modo edición: seleccionar y aplicar.** La selección se mantiene al cambiar de filtro y no guarda nada hasta pulsar Lo tengo, Shiny o Quitar. Salir con algo seleccionado permite volver.
 - **Grupos para las tandas** (`groups` en `data/dex.json`): iniciales con sus evoluciones, y legendarios, singulares y bebés según PokeAPI.
