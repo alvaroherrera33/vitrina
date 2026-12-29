@@ -15,7 +15,7 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R9 | Instalable, rápida, funciona sin conexión con lo ya visto | Manifest y service worker |
 | R10 | Progreso en el dispositivo, copia exportable e importable | Exportar, borrar e importar devuelve lo mismo |
 | R11 | Sin copias de modelos ni imágenes en el repositorio | Solo enlaces a la fuente original |
-| R12 | Portada de cada juego | Las 44 cargan |
+| R12 | Portada de cada juego | Las 45 cargan |
 | R13 | Plegar y desplegar los Pokémon por generación, una o todas | Se recuerda al recargar; al buscar sale todo desplegado |
 | R14 | Tener todo el contenido en el móvil, optimizado, sin depender de las fuentes | Se descarga de golpe desde Progreso, con avance, pausa y reanudación, o se elige el archivo. Con el paquete instalado no sale ninguna petición a otra web |
 | R15 | Oír el grito de cada Pokémon | Suena al tocar el botón; una vez oído, también sin red |
@@ -23,6 +23,7 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R17 | Abrir un juego desde la ficha de un Pokémon | La hoja sale encima y, al marcar el juego, la ficha se actualiza |
 | R18 | Ver cada Pokémon en imagen o en 3D | Botón en la ficha; se recuerda la elección |
 | R19 | Unas pocas curiosidades de cada Pokémon | Tres como mucho por ficha; si no hay ninguna, no sale el apartado. Comprobables en los datos y también sin conexión |
-| R20 | Palidachu como ocasión especial, y nada más de Pokopia para no hacer spoilers | Sale arriba en su propia sección. Se registra aparte: no cuenta en los 1025 ni en las formas, ni marca a Pikachu. Sin shiny ni 3D |
+| R20 | Palidachu, Maestro Smeargle y Musgorlax como ocasión especial, con Pokopia como juego, y nada más de él para no hacer spoilers | Salen arriba en su propia sección. Se registran aparte: no cuentan en los 1025 ni en las formas, ni marcan a su especie. Sin shiny ni 3D. El juego cuenta solo estos tres |
+| R21 | Que la copia de seguridad no dependa de acordarse | Con cambios sin copiar y 14 días sin copia, avisa al abrir, una vez al día como mucho. Desde Progreso se envía a Drive u otra app |
 
 Fuera de alcance: Colosseum/XD y juegos secundarios, tótems, tamaños de Pumpkaboo, combinaciones de dulce de Alcremie, sincronización entre dispositivos.

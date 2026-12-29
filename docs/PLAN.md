@@ -8,7 +8,7 @@
 | Renders | PokeAPI/sprites, carpeta `home` | 1025 normales y shiny |
 | Modelos 3D | Pokemon-HOME-GLB-Models (Lilothestitch16) | 1025 especies, normal y shiny; ~250–550 KB cada uno, sin texturas |
 | Texturas, materiales y animación | Pokemon-HOME-Unity-Models (Lilothestitch16) | Todos los materiales de los modelos |
-| Portadas | WikiDex (en español), libretro-thumbnails y GameTDB, en `tools/games.py` | Los 44 juegos; los pases de Espada y Escudo, sin versión española |
+| Portadas | WikiDex (en español), libretro-thumbnails y GameTDB, en `tools/games.py` | Los 45 juegos; los pases de Espada y Escudo, sin versión española |
 | Gritos | PokeAPI/cries, con la versión fijada | Todas las especies y formas; unos 17 KB cada uno |
 | Pokémon GO | One More Catch, a 17-12-2026 | 960 especies; las formas se deducen de los gráficos que incluye el juego |
 | Exclusivos de Diamante Brillante/Perla Reluciente y Escarlata/Púrpura | Serebii | Listas completas, con los DLC |
@@ -41,7 +41,9 @@ Datos, visor 3D, rejilla y edición, juegos, ficha, copia y PWA, pruebas a 412 y
 
 ## Límites conocidos
 
-- La imagen de Palidachu no va en el paquete sin conexión: se pide a la red la primera vez y queda guardada en el móvil. El original está en `pack/palidachu.png`, que no se publica.
+- Las imágenes de los tres de Pokopia y su portada no van en el paquete sin conexión: se piden a la red la primera vez y quedan guardadas en el móvil. Los originales de los tres están en `pack/`, que no se publica.
+- Los tres de Pokopia no tienen modelo 3D: el archivo de modelos solo cubre Pokémon HOME (comprobado el 26-12-2026). Se ve la ilustración oficial, con el botón 3D apagado.
+- La copia se envía como `.txt` porque Android no deja compartir `.json`; el contenido es el mismo y se recupera igual.
 - El paquete instalado no lleva versión: si algún día cambian las imágenes o los modelos, hay que volver a descargarlo a mano.
 - Sin modelo 3D (se ve la imagen y se avisa): 48 megas de Leyendas Pokémon: Z-A y la forma astral de Terapagos.
 - Qué sale en cada juego es aproximado: hasta la 8.ª generación, por capturas más evoluciones y crías; en Diamante Brillante, Perla Reluciente, Leyendas, Escarlata y Púrpura, por la Pokédex regional menos los exclusivos de la otra edición.
