@@ -28,5 +28,5 @@ module.exports = async ({ run, load, is, open, sleep }) => {
 
   await run(`localStorage.vitrina = '{"own":["1"'`);
   await load();
-  is('colección ilegible: arranca, avisa y guarda lo que había', await run(`[document.querySelectorAll('#grid .cell').length, $('#toast').innerText.includes('No se ha podido leer'), localStorage['vitrina-rota']]`), [1026, true, '{"own":["1"']);
+  is('colección ilegible: arranca, avisa y guarda lo que había', await run(`[document.querySelectorAll('#grid .cell').length, $('#toast').innerText.includes('No se ha podido leer'), localStorage['vitrina-rota']]`), [1028, true, '{"own":["1"']);
 };

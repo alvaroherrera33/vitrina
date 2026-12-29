@@ -6,7 +6,7 @@ module.exports = async ({ run, load, is, sleep, server }) => {
   server.kill();
   await sleep(500);
   await load();
-  is('abre sin red', await run(`[document.querySelectorAll('#grid .cell').length, $('#total').innerText.trim()]`), [1026, '1 de 1025']);
+  is('abre sin red', await run(`[document.querySelectorAll('#grid .cell').length, $('#total').innerText.trim()]`), [1028, '1 de 1025']);
   is('ficha con textos sin red', await run(`(async () => { cellOf('25').click(); await wait(700); return $('#flavor').innerText.length > 20; })()`));
 };
 module.exports.options = { bypass: false };

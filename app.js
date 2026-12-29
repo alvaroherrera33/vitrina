@@ -58,7 +58,7 @@ const loadTexts = () => texts ??= Promise.all(['text', 'facts'].map(f => fetch(`
   .then(([t, facts]) => Object.assign(t, { facts })).catch(e => { texts = null; throw e; });
 
 // ---------- Colección ----------
-const STORE = 'vitrina';
+const STORE = 'vitrina', REMINDED = 'vitrina-aviso';
 const KINDS = ['own', 'shiny', 'games'];
 const readStore = text => { const saved = JSON.parse(text) ?? {}; return [saved, Object.fromEntries(KINDS.map(k => [k, new Set(saved[k])]))]; };
 let unreadable = false;
@@ -72,12 +72,19 @@ const [saved, have] = (() => {
 })();
 // Otra ventana ha cambiado la colección: sin recargar, esta la pisaría al guardar.
 addEventListener('storage', e => { if (e.key === STORE) location.reload(); });
-let lastBackup = saved.backup ?? 0;
+let lastBackup = saved.backup ?? 0, unsaved = saved.unsaved ?? true; // `unsaved`: hay cambios que no están en ninguna copia.
 const undoStack = [];
 const snapshot = () => ({ own: [...have.own], shiny: [...have.shiny] });
 // Pide que Android no borre la colección ni el paquete cuando falte espacio.
 navigator.storage?.persist?.();
-const save = () => localStorage.setItem(STORE, JSON.stringify({ v: 1, ...Object.fromEntries(KINDS.map(k => [k, [...have[k]]])), backup: lastBackup }));
+const collection = () => Object.fromEntries(KINDS.map(k => [k, [...have[k]]]));
+function save(copied = false) {
+  unsaved = !copied;
+  if (copied) lastBackup = Date.now();
+  localStorage.setItem(STORE, JSON.stringify({ v: 1, ...collection(), backup: lastBackup, unsaved }));
+}
+const DAY = 864e5;
+const backupDue = () => unsaved && have.own.size + have.games.size > 0 && Date.now() - lastBackup > 14 * DAY;
 const remember = () => { undoStack.push(snapshot()); if (undoStack.length > 50) undoStack.shift(); };
 
 function setMark(kind, key, on) {
@@ -438,7 +445,7 @@ document.addEventListener('click', e => { const to = e.target.closest('[data-go]
 function showInGrid(change) { clearFilters(change); scrolls.pokedex = 0; go('pokedex'); }
 
 // ---------- Juegos ----------
-const onlySpecies = g => species.filter(s => g.keys.has(s.key));
+const speciesIn = g => [...specials, ...species].filter(s => g.keys.has(s.key));
 function renderGames() {
   const all = offered(), list = all.filter(g => ui.games === 'all' || have.games.has(g.id) === (ui.games === 'have'));
   const byGen = Map.groupBy(list, g => g.gen);
@@ -448,7 +455,7 @@ function renderGames() {
     ${[...byGen].map(([gen, items]) => `<h2>${gen ? generation(gen) : 'En el móvil'}</h2><div class="shelf">${items.map(gameCard).join('')}</div>`).join('') || '<div class="empty"><b>Aún no hay juegos aquí</b><p>Toca el círculo de los que tengas.</p></div>'}`;
 }
 const gameCard = g => {
-  const list = onlySpecies(g), n = count(list, 'own'), on = have.games.has(g.id);
+  const list = speciesIn(g), n = count(list, 'own'), on = have.games.has(g.id);
   return `<article class="game${on ? ' on' : ''}" style="--c:${g.color}" data-game="${g.id}">
     <img src="${cover(g)}" loading="lazy" decoding="async" alt="" draggable="false"><button class="tick" aria-pressed="${on}" aria-label="Tengo ${g.name}">${icon('check')}</button>
     <div><small>${g.of ? 'Expansión' : g.console}</small><b>${g.name}</b><span class="bar"><i style="width:${n / list.length * 100}%"></i></span><small>${n} de ${list.length}</small></div></article>`;
@@ -467,13 +474,17 @@ $('#juegos').addEventListener('click', e => {
   else if (card && e.target.closest('.tick')) { toggleGame(card.dataset.game); renderGames(); }
   else if (card) openGame(card.dataset.game);
 });
+const COUNTED = {
+  go: 'Cuenta los que ya han salido en Pokémon GO, a 17 de diciembre de 2026. Algunos solo aparecen en eventos, incursiones o ciertos países.',
+  pokopia: 'Solo cuenta estos tres, para no destriparte el resto del juego.',
+};
 function openGame(id) {
-  const g = gameById.get(id), list = onlySpecies(g), missing = list.filter(s => !have.own.has(s.key)), on = have.games.has(id);
+  const g = gameById.get(id), list = speciesIn(g), missing = list.filter(s => !have.own.has(s.key)), on = have.games.has(id);
   openSheet(`<div class="gamehead" style="--c:${g.color}"><img src="${cover(g)}" alt=""><small>${g.of ? `Expansión, ${g.console}` : g.console}</small><h2>${g.name}</h2></div>
     <button class="owned${on ? ' on' : ''}" data-own="${id}">${icon('check')}${on ? 'Lo tengo' : 'No lo tengo'}</button>
     <p class="lead">${missing.length ? `Te faltan <b>${missing.length}</b> de los ${list.length} que se consiguen aquí.` : `Tienes los ${list.length} que se consiguen aquí.`}</p>
     <div class="strip">${missing.slice(0, 24).map(s => `<button data-open="${s.key}" aria-label="${s.name}">${picture(s.img)}</button>`).join('')}</div>
-    <p class="fine">${id === 'go' ? 'Cuenta los que ya han salido en Pokémon GO, a 17 de diciembre de 2026. Algunos solo aparecen en eventos, incursiones o ciertos países.' : 'Cuenta lo que se captura en el juego, más evoluciones y crías. No incluye eventos ni intercambios con otras ediciones.'}</p>
+    <p class="fine">${COUNTED[id] ?? 'Cuenta lo que se captura en el juego, más evoluciones y crías. No incluye eventos ni intercambios con otras ediciones.'}</p>
     <div class="actions"><button data-see="all">Ver todos</button><button class="solid" data-see="miss">Ver los que faltan</button></div>`);
   $('#sheet').onclick = e => {
     const { own, open, see } = e.target.closest('button')?.dataset ?? {};
@@ -503,9 +514,10 @@ function renderProgress() {
       : '<b>?</b><span>Marca tus juegos para ver qué puedes conseguir ya</span>'}${icon('next')}</button>
     <h2>Generaciones</h2><div class="card">${REGIONS.map((r, i) => line(`${i + 1}.ª ${r}`, species.filter(s => s.gen === i + 1), `data-region="${i + 1}"`)).join('')}</div>
     <h2>Formas y variantes</h2><div class="card">${Object.entries(GROUPS).map(([g, name]) => line(name, forms.filter(f => f.group === g), `data-forms="${g}"`)).join('')}</div>
-    <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia de vez en cuando.</p>
-      <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}</p>
-      <div class="actions"><button id="import">Recuperar</button><button class="solid" id="export">Guardar copia</button></div></div>
+    <h2>Copia de seguridad</h2><div class="card pad"><p>Todo se guarda solo en este móvil. Si borras los datos del navegador, se pierde: guarda una copia fuera, por ejemplo en Drive.</p>
+      <p class="fine">${lastBackup ? `Última copia: ${new Date(lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Aún no has guardado ninguna copia.'}${backupDue() ? ' Tienes cambios sin copiar.' : ''}</p>
+      ${navigator.canShare?.(sharedBackup()) ? '<button class="solid wide" id="share">Enviar a Drive u otra app</button>' : ''}
+      <div class="actions"><button id="import">Recuperar</button><button id="export">Guardar copia</button></div></div>
     <h2>Sin conexión</h2><div class="card pad"><div id="pack"></div></div>
     ${installPrompt ? '<button class="solid wide" id="install">Instalar en el móvil</button>' : ''}
     <p class="fine about">Vitrina es un proyecto personal no oficial, sin relación con Nintendo, Game Freak, Creatures ni The Pokémon Company, dueños de los personajes, imágenes y modelos.
@@ -524,6 +536,7 @@ $('#progreso').addEventListener('click', async e => {
   else if (b.id === 'pausepack') downloader?.pause();
   else if (b.id === 'forgetkey') { localStorage.removeItem(KEY); renderPack(); }
   else if (b.id === 'export') exportBackup();
+  else if (b.id === 'share') shareBackup();
   else if (b.id === 'import') $('#file').click();
   else if (b.id === 'install') { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; renderProgress(); }
 });
@@ -600,16 +613,26 @@ function downloadPack() {
 }
 $('#progreso').addEventListener('submit', e => { e.preventDefault(); downloadPack(); });
 
-async function exportBackup() {
-  const name = `vitrina-${new Date().toLocaleDateString('sv')}.json`;
-  const file = new File([JSON.stringify({ app: 'vitrina', v: 1, ...Object.fromEntries(KINDS.map(k => [k, [...have[k]]])) })], name, { type: 'application/json' });
-  const url = URL.createObjectURL(file);
-  Object.assign(document.createElement('a'), { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-  lastBackup = Date.now();
-  save();
+const backupFile = (ext, type) => new File([JSON.stringify({ app: 'vitrina', v: 1, ...collection() })], `vitrina-${new Date().toLocaleDateString('sv')}.${ext}`, { type });
+function backedUp(text) {
+  save(true);
   renderProgress();
-  toast('Copia guardada en Descargas');
+  toast(text);
+}
+// Android no deja compartir .json; con .txt la copia es la misma y se recupera igual.
+const sharedBackup = () => ({ files: [backupFile('txt', 'text/plain')] });
+async function shareBackup() {
+  try { await navigator.share(sharedBackup()); } catch (error) {
+    if (error.name !== 'AbortError') toast('No se ha podido enviar: usa Guardar copia');
+    return;
+  }
+  backedUp('Copia enviada');
+}
+function exportBackup() {
+  const file = backupFile('json', 'application/json'), url = URL.createObjectURL(file);
+  Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  backedUp('Copia guardada en Descargas');
 }
 $('#file').addEventListener('change', async ({ target }) => {
   const file = target.files[0];
@@ -623,7 +646,7 @@ $('#file').addEventListener('change', async ({ target }) => {
     <div class="actions"><button data-close>Cancelar</button><button class="solid" id="restore">Sustituir</button></div>`);
   $('#restore').onclick = () => {
     for (const k of KINDS) have[k] = new Set(valid[k]);
-    save();
+    save(true);
     renderProgress();
     history.back();
     toast('Copia recuperada');
@@ -739,7 +762,7 @@ function renderWhere() {
   const { variant: v } = view;
   const sources = games.filter(g => v.key && g.keys.has(v.key)).sort((x, y) => have.games.has(y.id) - have.games.has(x.id));
   $('#where').innerHTML = sources.map(g => `<button data-game="${g.id}" class="${have.games.has(g.id) ? 'on' : ''}" style="--c:${g.color}">${have.games.has(g.id) ? icon('check') : ''}${g.name}</button>`).join('')
-    || `<p>${v.place ?? (v.key ? 'Solo por evento, regalo o traslado desde otros juegos o aplicaciones.' : 'Es una forma temporal de combate: no se guarda en la caja.')}</p>`;
+    || `<p>${v.key ? 'Solo por evento, regalo o traslado desde otros juegos o aplicaciones.' : 'Es una forma temporal de combate: no se guarda en la caja.'}</p>`;
 }
 
 function renderMarks() {
@@ -833,6 +856,10 @@ $('#info').addEventListener('click', e => {
 history.replaceState({ depth: 0 }, '');
 go('pokedex');
 if (unreadable) toast('No se ha podido leer tu colección', 'Recuperar copia', () => go('progreso'));
+else if (backupDue() && Date.now() - (localStorage.getItem(REMINDED) ?? 0) > DAY) {
+  localStorage.setItem(REMINDED, Date.now());
+  toast('Tienes cambios sin copia de seguridad', 'Hacer copia', () => { go('progreso'); $('#export').scrollIntoView({ block: 'center' }); });
+}
 navigator.storage?.persist?.();
 (window.requestIdleCallback ?? setTimeout)(() => loadTexts().catch(() => {}));
 

@@ -15,9 +15,17 @@ CSV = pathlib.Path(sys.argv[1])
 ES, EN = '7', '9'
 # Fuera de la Pokédex nacional: no cuentan en los totales. Textos con el formato de text.json: descripción, categoría, altura y peso.
 SPECIALS = [{
-    'key': 'palidachu', 'name': 'Palidachu', 'types': [13], 'place': 'Pokémon Pokopia, en Nintendo Switch 2.',
+    'key': 'palidachu', 'name': 'Palidachu', 'types': [13],
     'img': 'https://images.wikidexcdn.net/mwuploads/wikidex/f/f6/latest/20251113144542/Palidachu.png',
     'text': ['Una Pikachu muy pálida, con las orejas caídas y la cola más pequeña de lo habitual.', '', 4, 60],
+}, {
+    'key': 'maestro-smeargle', 'name': 'Maestro Smeargle', 'types': [1],
+    'img': 'https://images.wikidexcdn.net/mwuploads/wikidex/a/af/latest/20251113144917/Maestro_Smeargle.png',
+    'text': ['Un Smeargle cubierto de manchas de pintura, con un pincel enorme en la punta de la cola.', '', 12, 580],
+}, {
+    'key': 'musgorlax', 'name': 'Musgorlax', 'types': [1],
+    'img': 'https://images.wikidexcdn.net/mwuploads/wikidex/5/57/latest/20251113145043/Musgorlax.png',
+    'text': ['Un Snorlax cubierto de musgo de tanto dormir, con una florecita en la cabeza.', '', 21, 4600],
 }]
 REGIONS = {'alola': ('Alola', '61_00'), 'galar': ('Galar', '00_31'), 'hisui': ('Hisui', '00_41'), 'paldea': ('Paldea', '00_51')}
 CAPS = ['original-cap', 'hoenn-cap', 'sinnoh-cap', 'unova-cap', 'kalos-cap', 'alola-cap', 'partner-cap', 'world-cap']

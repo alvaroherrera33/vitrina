@@ -1,4 +1,4 @@
-const VERSION = 'e5614f64c9';
+const VERSION = '010887cb1a';
 const SHELL = `vitrina-${VERSION}`;
 const MEDIA = 'vitrina-media';
 const FILES = [
