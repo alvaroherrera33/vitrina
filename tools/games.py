@@ -64,6 +64,7 @@ GAMES = [
     ('violet-dlc', 'Púrpura: El tesoro oculto del Área Cero', 9, 'Nintendo Switch', '6b2f86', dict(dex=[32, 33], minus=SCARLET, of='violet')),
     ('legends-za', 'Leyendas: Z-A', 9, 'Nintendo Switch', '2fa866', dict(dex=[34])),
     ('legends-za-dlc', 'Leyendas: Z-A - Megadimensión', 9, 'Nintendo Switch', '6a55c9', dict(dex=[35], of='legends-za')),
+    ('pokopia', 'Pokémon Pokopia', 9, 'Nintendo Switch 2', 'a678d6', dict(plus={'palidachu', 'maestro-smeargle', 'musgorlax'})),
     ('go', 'Pokémon GO', 0, 'Móvil', '2f7fd6', dict(span=1025, minus=GO_MISSING)),
 ]
 
@@ -131,6 +132,7 @@ COVERS = {
     'violet-dlc': wikidex('d/db/latest/20230926212823/Pokémon_Púrpura_+_El_tesoro_oculto_del_Área_Cero.png'),
     'legends-za': wikidex('e/e9/latest/20250528133349/Carátula_Leyendas_Pokémon_Z-A_(Switch).png'),
     'legends-za-dlc': wikidex('f/fa/latest/20250912182757/Ilustración_Leyendas_Pokémon_Z-A_Megadimensión.png'),
+    'pokopia': wikidex('0/09/latest/20251113151955/Carátula_Pokémon_Pokopia.png'),
     'go': wikidex('b/b7/latest/20160706232545/Icono_Pokémon_GO.png'),
 }
 NO_BREEDING = {'lets-go-pikachu', 'lets-go-eevee'}
