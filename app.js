@@ -839,9 +839,48 @@ $('#cry').onclick = async () => {
     if (view.variant?.img === img && !ficha.hidden) await voice.play();
   } catch { toast(navigator.onLine ? 'No se ha podido oír el grito' : 'Sin conexión para este grito'); }
 };
-const step = d => { const key = view.list[view.list.indexOf(view.key) + d]; if (key) renderFicha(key); };
+const neighbour = d => view.list[view.list.indexOf(view.key) + d];
+const step = d => { const key = neighbour(d); if (key) renderFicha(key); };
 $('#prev').onclick = () => step(-1);
 $('#next').onclick = () => step(1);
+
+// Deslizar a los lados cambia de Pokémon; sobre el modelo 3D, arrastrar lo gira.
+const slides = [canvas, poster, $('#info')], calm = matchMedia('(prefers-reduced-motion: reduce)');
+const slide = (from, to, easing) => Promise.all(slides.map(el => el.animate({ translate: [from, to] }, { duration: calm.matches ? 0 : 150, easing }).finished));
+const shift = x => { for (const el of slides) el.style.translate = x ? `${x}px` : ''; };
+const settle = () => { for (const el of slides) for (const a of el.getAnimations()) if (!(a instanceof CSSTransition)) a.finish(); };
+let swipe = null;
+ficha.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.pointerType === 'mouse') return;
+  const free = e.target === canvas ? !ficha.classList.contains('live') : e.target.closest('#info') && !e.target.closest('.variants');
+  swipe = free ? { x: e.clientX, y: e.clientY, at: e.timeStamp, dx: 0, on: false } : null;
+});
+ficha.addEventListener('pointermove', e => {
+  if (!swipe || !e.isPrimary) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if (!swipe.on) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dx) < Math.abs(dy)) { swipe = null; return; }
+    swipe.on = true;
+    settle();
+    const near = entries.get(neighbour(dx < 0 ? 1 : -1));
+    if (near) new Image().src = thumb(near.img, view.shiny && !near.noShiny, 512);
+  }
+  swipe.dx = neighbour(dx < 0 ? 1 : -1) ? dx : dx / 4;
+  shift(swipe.dx);
+});
+for (const type of ['pointerup', 'pointercancel']) ficha.addEventListener(type, async e => {
+  if (!swipe || !e.isPrimary) return;
+  const { dx, at, on } = swipe, d = dx < 0 ? 1 : -1, far = Math.abs(dx);
+  swipe = null;
+  if (!on) return;
+  shift(0);
+  if (type === 'pointercancel' || !neighbour(d) || far < 30 || (far < 70 && far / (e.timeStamp - at) < .2)) return slide(`${dx}px`, '0px', 'ease-out');
+  await slide(`${dx}px`, `${-d * 100}%`, 'ease-in');
+  if (!isOpen(ficha)) return;
+  step(d);
+  slide(`${d * 100}%`, '0%', 'ease-out');
+});
 $('#info').addEventListener('click', e => {
   const { variant, open, game } = e.target.closest('button')?.dataset ?? {};
   if (variant) showVariant(+variant, view.shiny);

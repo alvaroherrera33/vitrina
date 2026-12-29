@@ -146,7 +146,7 @@ body:not([data-tab=pokedex]) .fab, .editing .fab { transform: translateY(160px);
 .wide { display: block; width: calc(100% - 24px); margin: 16px 12px 0; }
 .about { padding: 24px 20px 0; }
 
-#ficha { position: fixed; z-index: 20; inset: 0; margin: auto; max-width: 560px; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(165deg, color-mix(in srgb, var(--a) 62%, #fff), color-mix(in srgb, var(--b) 30%, #fff) 60vh); animation: fade .2s; }
+#ficha { position: fixed; z-index: 20; inset: 0; margin: auto; max-width: 560px; overflow: hidden auto; overscroll-behavior: contain; background: linear-gradient(165deg, color-mix(in srgb, var(--a) 62%, #fff), color-mix(in srgb, var(--b) 30%, #fff) 60vh); animation: fade .2s; }
 #ficha.out { animation: sink .2s forwards; }
 .stage { position: sticky; top: 0; height: min(46dvh, 430px); }
 .stage::before { content: ''; position: absolute; left: 50%; bottom: 7%; width: 62%; height: 15%; translate: -50%; border-radius: 50%; background: radial-gradient(closest-side, #1d3a4238, transparent); }
@@ -166,7 +166,7 @@ body:not([data-tab=pokedex]) .fab, .editing .fab { transform: translateY(160px);
 #as [aria-pressed=true] { background: #0c8579; }
 #stageNote { position: absolute; top: calc(68px + env(safe-area-inset-top, 0px)); left: 66px; right: 66px; text-align: center; font-size: 13px; font-weight: 750; }
 #stageNote.busy::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; animation: spin .8s linear infinite; }
-#info { position: relative; min-height: 60dvh; padding: 20px 18px calc(100px + var(--safe)); border-radius: 30px 30px 0 0; background: #fbfdfd; box-shadow: 0 -6px 24px #1d3a4218; }
+#info { position: relative; touch-action: pan-y; min-height: 60dvh; padding: 20px 18px calc(100px + var(--safe)); border-radius: 30px 30px 0 0; background: #fbfdfd; box-shadow: 0 -6px 24px #1d3a4218; }
 #info h2 { margin: 26px 0 10px; }
 .name { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .name small { font-weight: 800; color: var(--soft); }
