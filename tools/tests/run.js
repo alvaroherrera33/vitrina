@@ -1,13 +1,14 @@
 // Pruebas de la app en Chrome sin ventana, sin salir a Internet.
 // Uso: node tools/tests/run.js [número de bloque] [dirección]
-// Sin número pasa todos los bloques a la vez; con dirección prueba esa web publicada, con red.
+// Sin número pasa todos los bloques, de cuatro en cuatro; con dirección prueba esa web publicada, con red.
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
 const remote = args.find(a => a.startsWith('http')), only = args.find(a => /^\d$/.test(a));
 const suites = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js') && f.startsWith(only ?? '')).sort();
 if (!only) {
-  const runs = suites.map(f => new Promise(done => spawn(process.execPath, [__filename, f[0], ...args], { stdio: 'inherit' }).on('exit', done)));
-  Promise.all(runs).then(codes => process.exit(codes.some(Boolean) ? 1 : 0));
+  const queue = [...suites], codes = [];
+  const next = () => queue.length && new Promise(done => spawn(process.execPath, [__filename, queue.shift()[0], ...args], { stdio: 'inherit' }).on('exit', done)).then(code => { codes.push(code); return next(); });
+  Promise.all([next(), next(), next(), next()]).then(() => process.exit(codes.some(c => c !== 0) ? 1 : 0)); // Más Chrome a la vez dan fallos de tiempo.
   return;
 }
 const PORT = 8137 + +only, DEBUG = 9337 + +only, URL_APP = remote ?? `http://127.0.0.1:${PORT}/`;
@@ -38,6 +39,7 @@ async function open({ bypass = true } = {}) {
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
   const load = async () => {
     await send('Page.navigate', { url: URL_APP });
+    await send('Page.bringToFront'); // En segundo plano Chrome no pinta ni procesa los toques.
     for (let i = 0; i < 80 && !await run('Boolean(document.querySelector("#grid .cell"))').catch(() => false); i++) await sleep(100);
     await run(`window.$ = s => document.querySelector(s); window.wait = ms => new Promise(r => setTimeout(r, ms));
       window.tap = async (s, ms = 260) => { (typeof s === 'string' ? $(s) : s).click(); await wait(ms); };
@@ -55,7 +57,8 @@ const is = (name, got, want = true) => {
   if (!ok) console.log('FALLO', name, '\n  sale  ', JSON.stringify(got), '\n  espera', JSON.stringify(want));
 };
 (async () => {
-  for (let i = 0; i < 50 && !await fetch(`http://127.0.0.1:${DEBUG}/json`).catch(() => 0); i++) await sleep(200);
+  // Se espera a la pestaña inicial de Chrome: si llega después, deja la de la prueba en segundo plano.
+  for (let i = 0; i < 50 && !await fetch(`http://127.0.0.1:${DEBUG}/json`).then(r => r.json()).then(l => l.some(t => t.type === 'page')).catch(() => 0); i++) await sleep(200);
   for (const file of suites) {
     const tests = require(path.join(__dirname, file));
     if (remote && tests.localOnly) continue;
