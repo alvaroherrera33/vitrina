@@ -25,5 +25,6 @@ App web personal, solo para móvil, para llevar la colección de Pokémon de una
 | R19 | Unas pocas curiosidades de cada Pokémon | Tres como mucho por ficha; si no hay ninguna, no sale el apartado. Comprobables en los datos y también sin conexión |
 | R20 | Palidachu, Maestro Smeargle y Musgorlax como ocasión especial, con Pokopia como juego, y nada más de él para no hacer spoilers | Salen arriba en su propia sección. Se registran aparte: no cuentan en los 1025 ni en las formas, ni marcan a su especie. Sin shiny ni 3D. El juego cuenta solo estos tres |
 | R21 | Que la copia de seguridad no dependa de acordarse | Con cambios sin copiar y 14 días sin copia, avisa al abrir, una vez al día como mucho. Desde Progreso se envía a Drive u otra app |
+| R22 | Pasar de Pokémon deslizando a los lados en la ficha | Izquierda, siguiente; derecha, anterior, dentro del filtro abierto. Bajar por la ficha, girar el 3D y mover las formas siguen igual |
 
 Fuera de alcance: Colosseum/XD y juegos secundarios, tótems, tamaños de Pumpkaboo, combinaciones de dulce de Alcremie, sincronización entre dispositivos.
