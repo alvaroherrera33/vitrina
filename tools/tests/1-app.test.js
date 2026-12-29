@@ -1,6 +1,6 @@
 module.exports = async ({ run, load, is }) => {
   const total = () => run(`$('#total').innerText.trim()`);
-  is('rejilla completa', await run(`document.querySelectorAll('#grid .cell').length`), 1026);
+  is('rejilla completa', await run(`document.querySelectorAll('#grid .cell').length`), 1028);
   is('nada de scroll lateral', await run(`document.documentElement.scrollWidth <= 360`));
 
   await run(`mark(['1', '4'])`);
@@ -25,7 +25,7 @@ module.exports = async ({ run, load, is }) => {
   is('flechas dentro de un filtro', await run(`(async () => { await tap('#grid .cell', 500); const a = $('#prev').disabled; await tap('#next'); const b = $('#prev').disabled; await tap('#ficha [data-close]', 400); return [a, b]; })()`), [true, false]);
   await run(`tap('[data-drop=section]')`);
 
-  is('la pareja del juego se oculta', await run(`(async () => { await tap('[data-tab=juegos]'); const n = document.querySelectorAll('.game').length; await tap('[data-game=sword] .tick'); return [n, document.querySelectorAll('.game').length, Boolean($('[data-game=shield]'))]; })()`), [44, 42, false]);
+  is('la pareja del juego se oculta', await run(`(async () => { await tap('[data-tab=juegos]'); const n = document.querySelectorAll('.game').length; await tap('[data-game=sword] .tick'); return [n, document.querySelectorAll('.game').length, Boolean($('[data-game=shield]'))]; })()`), [45, 43, false]);
   is('hoja de juego, ficha y vuelta', await run(`(async () => { await tap('[data-game=sword] img'); const a = up('#sheet'); await tap('#sheet [data-open]', 400); const b = up('#ficha'); await tap('#ficha [data-close]', 400); const c = up('#sheet'); await tap('#sheet .veil', 400); return [a, b, c, up('#sheet')]; })()`), [true, true, true, false]);
   is('progreso', await run(`(async () => { await tap('[data-tab=progreso]'); return $('.ring.own').innerText.replace(/\\s+/g, ' ').trim(); })()`), '3 de 1025 Tengo');
 
