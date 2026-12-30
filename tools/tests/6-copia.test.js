@@ -18,5 +18,6 @@ module.exports = async ({ run, load, is }) => {
   is('enviar cuenta como copia', await run(`(async () => { await tap('#sheet .veil', 400); ${settings} await tap('#share'); const f = sent.files[0]; return [f.type, /^vitrina-.*\\.txt$/.test(f.name), JSON.parse(await f.text()), store().unsaved, Date.now() - store().backup < 5000]; })()`),
     ['text/plain', true, { app: 'vitrina', v: 1, own: ['1'], shiny: [], games: [] }, false, true]);
   is('un cambio posterior queda pendiente', await run(`(async () => { await tap('#sheet .veil', 400); await tap('#nav [data-tab=pokedex]'); await mark(['4']); return store().unsaved; })()`));
-  is('el .txt enviado se recupera', await run(`(async () => { ${settings} const d = new DataTransfer(); d.items.add(sent.files[0]); $('#file').files = d.files; $('#file').dispatchEvent(new Event('change')); await wait(400); await tap('#restore', 500); return store().own; })()`), ['1']);
+  is('el .txt enviado se recupera', await run(`(async () => { ${settings} const d = new DataTransfer(); d.items.add(sent.files[0]); $('#file').files = d.files; $('#file').dispatchEvent(new Event('change')); await wait(400); window.before = localStorage.vitrina; await tap('#restore', 500); return store().own; })()`), ['1']);
+  is('deshacer la recuperación lo deja todo como estaba, también la fecha', await run(`(async () => { await tap('#toast button'); return localStorage.vitrina === before; })()`));
 };

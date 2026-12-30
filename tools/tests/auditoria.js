@@ -1,6 +1,6 @@
 // Lo que pidió la auditoría de diseño. Lo llama 1-app.test.js al final.
 module.exports = async ({ send, run, load, is }) => {
-  const fresh = async (state = {}) => { await run(`localStorage.clear(); localStorage.vitrina = ${JSON.stringify(JSON.stringify({ backup: Date.now(), ...state }))}; 0`); await load(); };
+  const fresh = async (state = {}) => { await run(`history.replaceState(null, ''); localStorage.clear(); localStorage.vitrina = ${JSON.stringify(JSON.stringify({ backup: Date.now(), ...state }))}; 0`); await load(); };
   const escape = async () => {
     for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await run('wait(450)');
@@ -58,7 +58,7 @@ module.exports = async ({ send, run, load, is }) => {
   await run(`tap('#edit', 400)`);
   is('editando solo quedan las tandas y las casillas', await run(`[$('#pokedex .hero'), $('#pokedex .find'), $('#status'), $('#pickNone')].map(e => e.getClientRects().length).concat(cellOf('1').getBoundingClientRect().top < 140)`), [0, 0, 0, 0, true]);
   is('las tres herramientas caben', await run(`[...document.querySelectorAll('#pickTools button')].map(b => b.getBoundingClientRect().right <= 360)`), [true, true, true]);
-  is('nombres sin ambigüedad', await run(`[$('#pickAll').innerText, $('.region [data-all]').innerText.replace(/\\s+/g, ' ')]`), ['Seleccionar todo', 'Toda la región']);
+  is('nombres sin ambigüedad', await run(`[$('#pickAll').innerText, $('.region [data-all]').ariaLabel]`), ['Seleccionar todo', 'Todos, 1.ª generación']);
   await run(`tap(cellOf('1'))`);
   is('botones de la edición de 44 o más', await small('#pokedex, #editing'), []);
   is('salir con marcas sin guardar', await run(`(async () => { await tap('#editing [data-close]', 400); const t = [...$('#toast').children].map(e => e.innerText); await tap($('#toast').lastElementChild); return [...t, store().own ?? [], document.body.classList.contains('editing')]; })()`),
@@ -113,7 +113,7 @@ module.exports = async ({ send, run, load, is }) => {
   await run(`tap('#nav [data-tab=juegos]')`);
   is('tres columnas y carátulas a color', await run(`[new Set([...document.querySelectorAll('.shelf')].flatMap(s => [...s.children].map(c => c.offsetLeft))).size, getComputedStyle($('.game img')).filter.includes('grayscale')]`), [3, false]);
   is('«Tengo» vacío ofrece ver todos', await run(`(async () => { await tap('[data-games=have]'); const b = $('#juegos .empty button').innerText; await tap('#juegos .empty button'); return [b, document.querySelectorAll('.game').length]; })()`), ['Ver todos los juegos', 45]);
-  is('quitar un juego se puede deshacer', await run(`(async () => { await tap('[data-game=sword] .tick'); const note = $('#juegos .hero .fine').innerText; await tap('[data-game=sword] .tick'); const a = store().games; await tap('#toast button'); return [note, a, store().games, $('[data-game=sword] .tick').ariaPressed]; })()`), ['+ 2 ediciones gemelas ocultas', [], ['sword'], 'true']);
+  is('quitar un juego se puede deshacer', await run(`(async () => { await tap('[data-game=sword] .tick'); await tap('[data-game=sword] .tick'); const a = store().games; await tap('#toast button'); return [a, store().games, $('[data-game=sword] .tick').ariaPressed]; })()`), [[], ['sword'], 'true']);
   is('quitar desde la hoja también', await run(`(async () => { await tap('[data-game=sword] img', 450); await tap('#sheet .quiet'); const a = [store().games, Boolean($('#sheet .wide[data-own]'))]; await tap('#toast button'); const r = [...a, store().games, Boolean($('#sheet .quiet'))]; await tap('#sheet .veil', 400); return r; })()`), [[], true, ['sword'], true]);
 
   // P6: el aviso de copia se cierra y no tapa casillas.

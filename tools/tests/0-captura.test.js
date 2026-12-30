@@ -18,7 +18,7 @@ const CATALOG = {
 
 module.exports = async ({ send, run, load, is }) => {
   const fake = () => run(`(() => { const real = window.fetch; window.fetch = (url, o) => url === 'data/catch.json' ? Promise.resolve(new Response(${JSON.stringify(JSON.stringify(CATALOG))})) : real(url, o); })()`);
-  const show = k => run(`(async () => { if (up('#ficha')) await tap('#ficha [data-close]', 500); $('#q').value = ''; cellOf('${k}').click(); await wait(700); })()`);
+  const show = k => run(`(async () => { if (up('#ficha')) await tap('#ficha [data-close]', 500); $('#q').value = ''; cellOf('${k}').click(); for (let i = 0; i < 100 && !up('#ficha'); i++) await wait(50); await wait(700); })()`);
   const card = () => run(`[...document.querySelectorAll('#today .spot > *')].map(e => e.innerText.trim()).filter(Boolean)`);
   const rows = () => run(`[...document.querySelectorAll('#today li .played b')].map(e => e.textContent)`);
   // La pantalla pinta 3D de verdad y sin tarjeta gráfica va lenta: se espera a que se cierre, no un tiempo fijo.
@@ -81,5 +81,5 @@ module.exports = async ({ send, run, load, is }) => {
   is('sin opciones lo dice', await run(`$('#today p').textContent`), NONE);
   await show('999');
   await run(`tap([...document.querySelectorAll('.variants button')].find(b => b.innerText.includes('Andante')), 500)`);
-  is('a Gimmighoul Andante no se le inventa una captura', await run(`[$('#where').childElementCount > 0, $('#today').innerHTML]`), [true, '']);
+  is('a Gimmighoul Andante no se le inventa una captura', await run(`[$('#where').childElementCount > 0, $('#today p').innerText]`), [true, 'No hay un lugar anotado para esta forma. Debajo tienes los juegos en los que está.']);
 };
