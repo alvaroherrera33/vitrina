@@ -17,8 +17,8 @@
 </head>
 <body>
 <svg hidden>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/></symbol>
   <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h6M15 12h6"/><circle cx="12" cy="12" r="3"/></symbol>
-  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.500 8.500a2.800 2.800 0 0 0-4-4L4 16Z"/><path d="m13.500 6.500 4 4"/></symbol>
   <symbol id="i-game" viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2l-1-2H9l-1 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><rect x="8" y="7" width="8" height="7" rx="1.5"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9Z"/><path d="M16 3.8A9 9 0 0 1 20.2 8H16Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
@@ -36,20 +36,24 @@
 
 <main id="pokedex" class="view">
   <header class="hero">
-    <div><h1>Vitrina</h1><p id="total"></p></div>
+    <div class="brand"><h1>Vitrina</h1><p id="total"></p></div>
     <div class="seg" id="mode" role="group" aria-label="Colección">
       <button data-mode="own">Normal</button><button data-mode="shiny"><svg><use href="#i-shiny"/></svg>Shiny</button>
     </div>
-    <div class="bar big"><i id="totalBar"></i></div>
+    <button class="round" data-settings aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
+    <div class="progress"><div class="bar big"><i id="totalBar"></i></div><button id="foldAll"></button></div>
   </header>
+  <aside id="notice" hidden><p>Tienes cambios sin copia de seguridad</p><button class="solid" data-settings>Hacer copia</button><button class="close" aria-label="Cerrar aviso"><svg><use href="#i-x"/></svg></button></aside>
   <div class="tools">
     <div class="find">
       <label><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Nombre o número" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
       <button id="openFilters" class="round" aria-label="Filtros"><svg><use href="#i-filter"/></svg><b hidden></b></button>
+      <button id="edit" class="solid">Editar</button>
     </div>
-    <div class="chips" id="status"></div>
+    <div class="seg" id="status" role="group" aria-label="Mostrar"></div>
+    <div class="chips" id="tokens" hidden></div>
     <div class="chips" id="pickTools" hidden>
-      <button class="chip solid" id="pickBatches">Por tandas</button><button class="chip" id="pickAll"></button><button class="chip" id="pickInvert">Invertir</button><button class="chip" id="pickNone">Vaciar</button>
+      <button class="chip solid" id="pickBatches">Por tandas</button><button class="chip" id="pickAll"></button><button class="chip" id="pickInvert">Invertir</button>
     </div>
   </div>
   <div id="grid"></div>
@@ -57,7 +61,6 @@
 <main id="juegos" class="view" hidden></main>
 <main id="progreso" class="view" hidden></main>
 
-<button id="edit" class="fab"><svg><use href="#i-edit"/></svg>Editar</button>
 <nav id="nav">
   <button data-tab="pokedex"><svg><use href="#i-ball"/></svg>Pokédex</button>
   <button data-tab="juegos"><svg><use href="#i-game"/></svg>Juegos</button>
@@ -65,11 +68,11 @@
 </nav>
 <div id="editing" hidden>
   <div><p><b id="pickCount" role="status"></b><span id="pickHint"></span></p>
-    <button id="undo" class="round" aria-label="Deshacer"><svg><use href="#i-undo"/></svg></button><button data-close>Salir</button></div>
+    <button id="pickNone" hidden>Vaciar</button><button id="undo" class="round" aria-label="Deshacer"><svg><use href="#i-undo"/></svg></button><button data-close>Salir</button></div>
   <div><button data-apply="own">Lo tengo</button><button data-apply="shiny">Shiny</button><button data-apply="drop">Quitar</button></div>
 </div>
 
-<section id="ficha" hidden aria-modal="true" role="dialog">
+<section id="ficha" hidden aria-modal="true" role="dialog" tabindex="-1">
   <div class="stage">
     <canvas id="canvas" aria-label="Modelo 3D, arrastra para girarlo"></canvas>
     <img id="poster" alt="">
@@ -77,21 +80,33 @@
     <div class="seg" id="as" role="group" aria-label="Cómo verlo"><button data-as="image">Imagen</button><button data-as="model">3D</button></div>
     <span id="stageNote"></span>
     <div class="side">
-      <button id="look" class="round" aria-label="Ver en shiny"><svg><use href="#i-shiny"/></svg></button>
-      <button id="cry" class="round" aria-label="Oír su grito"><svg><use href="#i-sound"/></svg></button>
-      <button id="size" class="round" aria-label="Comparar con una persona" aria-pressed="false" hidden><svg><use href="#i-size"/></svg></button>
-      <button id="act" class="round" aria-label="Animación" hidden><svg><use href="#i-play"/></svg></button>
+      <button id="look" class="round" data-label="Shiny" aria-label="Ver en shiny"><svg><use href="#i-shiny"/></svg></button>
+      <button id="cry" class="round" data-label="Grito" aria-label="Oír su grito"><svg><use href="#i-sound"/></svg></button>
+      <button id="size" class="round" data-label="Tamaño" aria-label="Comparar con una persona" aria-pressed="false" hidden><svg><use href="#i-size"/></svg></button>
+      <button id="act" class="round" data-label="Animar" aria-label="Animación" hidden><svg><use href="#i-play"/></svg></button>
     </div>
   </div>
   <div id="info"></div>
   <footer>
     <button class="round" id="prev" aria-label="Anterior"><svg><use href="#i-back"/></svg></button>
-    <p id="state"><span id="have"><svg><use href="#i-check"/></svg><span></span></span><span id="haveShiny"><svg><use href="#i-shiny"/></svg><span></span></span></p>
+    <div id="state"><button id="have"><svg><use href="#i-check"/></svg>Lo tengo</button><button id="haveShiny"><svg><use href="#i-shiny"/></svg>Shiny</button></div>
     <button class="round" id="next" aria-label="Siguiente"><svg><use href="#i-next"/></svg></button>
   </footer>
 </section>
 
-<div id="sheet" hidden><div class="veil" data-close></div><div class="panel" role="dialog" aria-modal="true"></div></div>
+<section id="catch" hidden role="dialog" aria-modal="true" aria-labelledby="scenePlace" tabindex="-1">
+  <canvas id="sceneCanvas" aria-label="Paisaje en 3D del lugar"></canvas>
+  <img id="sceneMon" alt="">
+  <header><p id="sceneHow"></p><h2 id="scenePlace"></h2><p id="sceneMore"></p></header>
+  <button class="round" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
+  <footer>
+    <p id="sceneNote" role="status"></p>
+    <dl><div><dt>Nivel</dt><dd id="sceneLevel"></dd></div><div><dt>Juego</dt><dd class="played"><span id="sceneLogos"></span><span id="sceneGame"></span></dd></div></dl>
+    <nav id="sceneTabs" aria-label="Otros lugares"></nav>
+  </footer>
+</section>
+
+<div id="sheet" hidden><div class="veil" data-close></div><div class="panel" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div id="toast" role="status"></div>
 <input id="file" type="file" accept="application/json,text/plain,.json,.txt" hidden>
 <input id="packfile" type="file" hidden>

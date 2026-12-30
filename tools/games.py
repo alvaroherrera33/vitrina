@@ -11,6 +11,9 @@ SCARLET = {207, 472, 246, 247, 248, 408, 409, 425, 426, 434, 435, 633, 634, 635,
            1009, 1020, 1021}
 VIOLET = {190, 424, 200, 429, 316, 317, 371, 372, 373, 410, 411, 692, 693, 766, 877, 885, 886, 887, 875, 937, 990, 991, 992, 993, 994, 995, 1006, 1008,
           1010, 1022, 1023}
+# Cueva Cambiante solo los daba con un evento que nunca se repartió.
+ALTERING_CAVE = {179, 180, 181, 190, 204, 205, 213, 216, 217, 228, 229, 234, 235}
+FROM_OTHER_PRODUCTS = {'colosseum-bonus-disc-jpn', 'colosseum-bonus-disc-us', 'pokemon-channel-pal', 'pokemon-ranger'}
 GEN4_EVENTS = {251, 386, 489, 490, 491, 492, 493}
 # Lo que no ha salido en Pokémon GO a 17-12-2026: onemorecatch.site. Las formas, por los gráficos que incluye el juego.
 GO_MISSING = {489, 490, 493, 746, 772, 773, 801, 833, 834, 868, 869, 871, 875, 878, 879, 880, 881, 882, 883, 896, 897, 898, 902, 951, 952, 953,
@@ -30,8 +33,8 @@ GAMES = [
     ('ruby', 'Rubí', 3, 'Game Boy Advance', 'c62f45', dict(v=[7])),
     ('sapphire', 'Zafiro', 3, 'Game Boy Advance', '2b56b8', dict(v=[8])),
     ('emerald', 'Esmeralda', 3, 'Game Boy Advance', '1f9d61', dict(v=[9])),
-    ('firered', 'Rojo Fuego', 3, 'Game Boy Advance', 'f0592b', dict(v=[10])),
-    ('leafgreen', 'Verde Hoja', 3, 'Game Boy Advance', '5cb531', dict(v=[11])),
+    ('firered', 'Rojo Fuego', 3, 'Game Boy Advance', 'f0592b', dict(v=[10], minus=ALTERING_CAVE)),
+    ('leafgreen', 'Verde Hoja', 3, 'Game Boy Advance', '5cb531', dict(v=[11], minus=ALTERING_CAVE)),
     ('diamond', 'Diamante', 4, 'Nintendo DS', '6f9fd6', dict(v=[12])),
     ('pearl', 'Perla', 4, 'Nintendo DS', 'd79ab5', dict(v=[13])),
     ('platinum', 'Platino', 4, 'Nintendo DS', '8b8fa3', dict(v=[14])),
@@ -59,9 +62,9 @@ GAMES = [
     ('shining-pearl', 'Perla Reluciente', 8, 'Nintendo Switch', 'dd86ad', dict(span=493, minus=DIAMOND | GEN4_EVENTS)),
     ('legends-arceus', 'Leyendas: Arceus', 8, 'Nintendo Switch', '5a7d9a', dict(dex=[30])),
     ('scarlet', 'Escarlata', 9, 'Nintendo Switch', 'e0402f', dict(dex=[31], minus=VIOLET)),
-    ('scarlet-dlc', 'Escarlata: El tesoro oculto del Área Cero', 9, 'Nintendo Switch', 'b52f22', dict(dex=[32, 33], minus=VIOLET, of='scarlet')),
+    ('scarlet-dlc', 'Escarlata: El tesoro oculto del Área Cero', 9, 'Nintendo Switch', 'b52f22', dict(dex=[32, 33], minus=VIOLET | {1009}, of='scarlet')),
     ('violet', 'Púrpura', 9, 'Nintendo Switch', '8a3fa8', dict(dex=[31], minus=SCARLET)),
-    ('violet-dlc', 'Púrpura: El tesoro oculto del Área Cero', 9, 'Nintendo Switch', '6b2f86', dict(dex=[32, 33], minus=SCARLET, of='violet')),
+    ('violet-dlc', 'Púrpura: El tesoro oculto del Área Cero', 9, 'Nintendo Switch', '6b2f86', dict(dex=[32, 33], minus=SCARLET | {1010}, of='violet')),
     ('legends-za', 'Leyendas: Z-A', 9, 'Nintendo Switch', '2fa866', dict(dex=[34])),
     ('legends-za-dlc', 'Leyendas: Z-A - Megadimensión', 9, 'Nintendo Switch', '6a55c9', dict(dex=[35], of='legends-za')),
     ('pokopia', 'Pokémon Pokopia', 9, 'Nintendo Switch 2', 'a678d6', dict(plus={'palidachu', 'maestro-smeargle', 'musgorlax'})),
@@ -142,8 +145,10 @@ REGIONAL_HOME = {
 }
 SCARLET_ALOLA, VIOLET_ALOLA = {37, 38}, {27, 28}
 BLUEBERRY_ALOLA = {50, 51, 74, 75, 76, 88, 89, 103}
+ORAS = 'omega-ruby', 'alpha-sapphire'
 VERSION_FORMS = {'tauros-paldea-blaze-breed': {'scarlet'}, 'tauros-paldea-aqua-breed': {'violet'}, 'basculin-white-striped': {'legends-arceus', 'scarlet-dlc', 'violet-dlc'},
-                 'floette-eternal': {'legends-za'}, 'dialga-origin': {'legends-arceus'}, 'palkia-origin': {'legends-arceus'}}
+                 'floette-eternal': {'legends-za'}, 'dialga-origin': {'legends-arceus'}, 'palkia-origin': {'legends-arceus'}, 'gimmighoul-roaming': set(),
+                 'deoxys-attack': {'firered', *ORAS}, 'deoxys-defense': {'leafgreen', *ORAS}, 'deoxys-speed': {'emerald', *ORAS}}
 
 
 def obtainable(rows, species, pokemon, forms):
@@ -154,7 +159,10 @@ def obtainable(rows, species, pokemon, forms):
     dex, wild, wild_pokemon = collections.defaultdict(set), collections.defaultdict(set), collections.defaultdict(set)
     for r in rows('pokemon_dex_numbers'):
         dex[int(r['pokedex_id'])].add(int(r['species_id']))
+    methods = {r['id'] for r in rows('encounter_methods') if r['identifier'] in FROM_OTHER_PRODUCTS}
+    gifted = {r['id'] for r in rows('encounter_slots') if r['encounter_method_id'] in methods}
     for r in rows('encounters'):
+        if r['encounter_slot_id'] in gifted: continue
         wild[int(r['version_id'])].add(int(pokemon[r['pokemon_id']]['species_id']))
         wild_pokemon[int(r['version_id'])].add(pokemon[r['pokemon_id']]['identifier'])
     introduced = {f['identifier']: int(f['introduced_in_version_group_id']) for f in rows('pokemon_forms')}

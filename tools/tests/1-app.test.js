@@ -1,4 +1,4 @@
-module.exports = async ({ run, load, is }) => {
+module.exports = async ({ send, run, load, is }) => {
   const total = () => run(`$('#total').innerText.trim()`);
   is('rejilla completa', await run(`document.querySelectorAll('#grid .cell').length`), 1028);
   is('nada de scroll lateral', await run(`document.documentElement.scrollWidth <= 360`));
@@ -31,10 +31,11 @@ module.exports = async ({ run, load, is }) => {
 
   is('copia y recuperación', await run(`(async () => {
     const before = store(); let blob; const original = URL.createObjectURL; URL.createObjectURL = b => (blob = b, original.call(URL, b)); HTMLAnchorElement.prototype.click = () => {};
-    await tap('#export'); const text = await blob.text(); URL.createObjectURL = original;
+    await tap('#progreso [data-settings]'); await tap('#export'); const text = await blob.text(); URL.createObjectURL = original; await tap('#sheet .veil', 400); // La copia vive en Ajustes (G1).
     await tap('[data-tab=pokedex]'); await mark(['100']); await tap('[data-tab=progreso]');
     const files = new DataTransfer(); files.items.add(new File([text], 'c.json')); $('#file').files = files.files; $('#file').dispatchEvent(new Event('change')); await wait(300); await tap('#restore', 400);
     const now = store(); return ['own', 'shiny', 'games'].every(k => JSON.stringify(now[k]) === JSON.stringify(before[k])); })()`));
   await load();
   is('se conserva al recargar', await total(), '3 de 1025');
+  await require('./auditoria')({ send, run, load, is });
 };

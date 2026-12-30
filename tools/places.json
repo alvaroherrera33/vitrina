@@ -1,0 +1,100 @@
+{
+ "kanto": {
+  "campo": ["Ruta 1", "Ruta 2", "Ruta 3", "Ruta 4", "Ruta 5", "Ruta 6", "Ruta 7", "Ruta 8", "Ruta 11", "Ruta 13", "Ruta 14", "Ruta 15", "Ruta 16", "Ruta 18", "Ruta 22", "Ruta 24", "Ruta 25", "Zona Safari (Kanto)", "Prado Isla Inta", "Pilar Recuerdo", "Vía Verde"],
+  "costa": ["Ruta 12", "Ruta 17", "Ruta 19", "Ruta 20", "Ruta 21", "Camino Candente", "Playa Tesoro", "Cabo Extremo", "Puente Unión", "Puerto Isla Tera", "Lugar de Recreo", "Aquarinto", "Isla Aislada", "Vía Acuática", "Torre Desafío (exterior)", "Isla Origen (RFVH)"],
+  "montana": ["Ruta 9", "Ruta 10", "Ruta 23", "Entrada al Cañón", "Cañón Sétano", "Roca Ombligo (RFVH)"],
+  "bosque": ["Bosque Verde", "Bosque Baya", "Bosquejo"],
+  "cueva": ["Monte Moon", "Mt. Moon", "Túnel Roca", "Cueva Diglett", "Islas Espuma", "Calle Victoria", "Calle Victoria (Kanto)", "Cueva Celeste", "Cueva Glaciada", "Cueva Perdida", "Cueva Cambiante (RFVH)"],
+  "volcan": ["Mt. Ascuas"],
+  "ciudad": ["Pueblo Paleta", "Ciudad Verde", "Ciudad Celeste", "Ciudad Carmín", "Ciudad Azulona", "Ciudad Fucsia", "Ciudad Azafrán", "Isla Canela", "Isla Prima", "Isla Quarta", "Isla Inta"],
+  "ruinas": ["Torre Pokémon", "Valle Ruinas", "Ruinas Sete", "Cámara Anémuna", "Cámara Tulipdos", "Cámara Trisante", "Cámara Quarciso", "Cámara Hibinca", "Cámara Seiris", "Cámara Pasiete"],
+  "interior": ["S.S. Anne", "Central de Energía", "Central Energía", "Mansión Pokémon", "Silph S. A.", "Silph S.A."]
+ },
+ "galar": {
+  "ruta4": ["Ruta 4"],
+  "campo": ["Ruta 1", "Ruta 2", "Ruta 3", "Ruta 5", "Ruta 7", "Afueras de Pistón", "Pradera Radiante", "Valle Entrepuentes", "Cornisa de Artejo", "Silla del Gigante", "Prado Reverencia", "Llano Entrenamiento", "Suela del Gigante", "Encrucijada Tresvías", "Colina del Maxiárbol"],
+  "bosque": ["Bosque Oniria", "Bosque Lumirinto", "Arboleda Claroscuro", "Bosque Concentración"],
+  "pantano": ["Humedal Frescor"],
+  "montana": ["Llanura Pétrea", "Gorro del Gigante", "Ruta Desafío"],
+  "nieve": ["Ruta 10", "Campo Deslizante", "Campo Bajocero", "Lecho del Gigante", "Viejo Cementerio", "Desfiladero Nevado", "Senda Blancacima"],
+  "desierto": ["Ruta 6", "Cuenca Polvorienta", "Cuenca Arenosa"],
+  "costa": ["Ruta 9", "Playa Desafío", "Bahía Circular", "Mar Gimnástico", "Mar Andana", "Mar Islejos", "Mar Meloso", "Isla Melosa", "Mar Gélido"],
+  "lago": ["Lago Axew (este)", "Lago Axew (oeste)", "Ojo de Axew", "Lago Milotic (sur)", "Lago Milotic (norte)", "Ribera de Pistón", "Espejo del Gigante", "Lago del Enfado", "Lago Bolaguna"],
+  "cueva": ["Mina de Galar", "Mina de Galar n.º 2", "Cueva Contienda", "Cueva Tenacidad", "Gruta Calentamiento", "Túnel Ascensión", "Grutas Sonamar", "Gruta del Lago", "Supernido Dinamax"],
+  "ciudad": ["Pueblo Yarda", "Ciudad Pistón", "Pueblo Hoyuelo", "Pueblo Amura", "Villa Helada"],
+  "ruinas": ["Antigua Atalaya", "Ruta 8", "Templo Corona", "Ruinas Pico Roca", "Ruinas Iceberg", "Ruinas Hierro", "Ruinas del Dilema"],
+  "interior": ["Estación de Par", "Estadio de Pistón", "Corona de la Torre", "Est. Área Silvestre", "Torre Batalla", "Dojo Maestro"]
+ },
+ "hisui": {
+  "campo": ["Pradera Obsidiana", "Colina del Anhelo", "Prado Herradura", "Senda del Venado", "Loma del Venado", "Campo Aromaflor", "Base de la pradera", "Base de la loma", "Vereda del Viento", "Puente Erosionado", "Pradera Áurea", "Pradera Aleteo", "Vía Manantial", "Prado Erióforo", "Palestra Ursa", "Cerro Aipom"],
+  "bosque": ["Alacena del Bosque", "Bosque Recóndito", "Arena del Gran Árbol", "Foresta Funesta", "Roca musgo", "Arboleda Tétrica", "Bosque Rompeviento", "Bosque Extravío"],
+  "pantano": ["Pantanal Carmesí", "Ciénaga Bocazas", "Loma Lodosa", "Ciénaga Bermeja", "Banco del Juicio", "Base del pantanal", "Base del páramo", "Arena del Escenario", "Llanura Diamante"],
+  "montana": ["Ladera Corona", "Ladera Derrumbe", "Rellano Nebuloso", "Base de la ladera", "Loma Sagrada", "Cantera Ancestral", "Senda Celestial", "Cordillera Derrumbe", "Cañón Lítico", "Risco Riscoso", "Arena de la Luna", "Base de la cima", "Paso Píleo", "Base de la montaña", "Senda del Peregrino"],
+  "nieve": ["Tundra Alba", "Base de las nieves", "Valle Nevasca", "Pasaje de la Grieta", "Páramo Algente", "Témpano Avalugg", "Terraza Glaciar", "Cascada Glaliar", "Desfiladero Alud", "Senda de la Arena", "Peñasco Espíritu", "Base del glaciar", "Roca helada", "Arena del Glaciar", "Termas Nevavista"],
+  "costa": ["Costa Cobalto", "Planicie Arena", "Isla Hansa", "Paso Costanero", "Playa Ginkgo", "Cala Oculta", "Camino del Tómbolo", "Cabo Rocavelo", "Vergel Marino", "Guarida del Gran Pez", "Costa Ínsola", "Base de la playa", "Base de la costa", "Playa del Errante", "Mano de Arena", "Bahía Silente"],
+  "lago": ["Cascada Obsidiana", "Lago Veraz", "Presa del Estuario", "Lago Valor", "Manantial Solitario", "Fuente de las Hadas", "Lago Agudeza", "Albuferas Chapuzón"],
+  "cueva": ["Gruta Pirita", "Gruta Pasamar", "Cueva Costera", "Cueva Retorno", "Caverna Inmemorial", "Cueva Extravío", "Caverna Hiberna", "Cámara Carámbano", "Caverna Veraz", "Caverna Valor", "Caverna Agudeza", "Gruta Glacial", "Pasaje Oculto"],
+  "volcan": ["Isla Escupefuego", "Altar Domo Lava", "Arena del Magma"],
+  "ciudad": ["Villa Jubileo", "Poblado Diamante", "Poblado Perla"],
+  "ruinas": ["Ruinas Sosiego", "Ruinas de la Niebla", "Ruinas Celestiales", "Templo Puntaneva", "Templo de Sinnoh", "Ágora de la Plegaria"]
+ },
+ "sinnoh": {
+  "campo": ["Ruta 201", "Ruta 202", "Ruta 203", "Ruta 204", "Ruta 205", "Ruta 206", "Ruta 209", "Ruta 210", "Ruta 214", "Ruta 215", "Ruta 229", "Valle Eólico", "Prado Aromaflor", "Jardín Trofeo"],
+  "bosque": ["Bosque Vetusto"],
+  "pantano": ["Gran Pantano", "Ruta 212"],
+  "montana": ["Ruta 207", "Ruta 208", "Ruta 211", "Ruta 225"],
+  "nieve": ["Ruta 216", "Ruta 217", "Orilla Agudeza"],
+  "desierto": ["Ruta 228"],
+  "costa": ["Ruta 213", "Ruta 218", "Ruta 219", "Ruta 220", "Ruta 221", "Ruta 222", "Ruta 223", "Ruta 224", "Ruta 226", "Ruta 230"],
+  "lago": ["Lago Veraz", "Lago Valor", "Lago Agudeza", "Orilla Valor", "Fuente Despedida"],
+  "cueva": ["Mina Pirita", "Monte Corona", "Calle Victoria", "Senda Desolada", "Puerta Pirita", "Cueva Retorno", "Cueva Extravío", "Mina Ruinamaníaco (Mina del Ruinamaníaco)", "Túnel Ruinamaníaco (Túnel del Ruinamaníaco)", "Isla Hierro", "Lago Valor (Caverna Valor)", "Lago Agudeza (Caverna Agudeza)",
+            "Grutas del Subsuelo (Cueva Espaciosa)", "Grutas del Subsuelo (Cueva Pradera)", "Grutas del Subsuelo (Cueva Ribera)", "Grutas del Subsuelo (Cueva Pantanosa)", "Grutas del Subsuelo (Cueva Fluvial)", "Grutas del Subsuelo (Cueva Rocosa)", "Grutas del Subsuelo (Cueva Magma)", "Grutas del Subsuelo (Cueva Centelleo)", "Grutas del Subsuelo (Cueva Caldarena)", "Grutas del Subsuelo (Cueva Carámbano)", "Grutas del Subsuelo (Cueva Ventisca)",
+            "Grutas del Subsuelo (Caverna Reflelago)", "Grutas del Subsuelo (Caverna Peñasco)", "Grutas del Subsuelo (Caverna Solana)", "Grutas del Subsuelo (Caverna Claroestela)", "Grutas del Subsuelo (Caverna Glaciar)", "Grutas del Subsuelo (Caverna Insondable)", "Grutas del Subsuelo (Caverna Typhlosion)"],
+  "volcan": ["Montaña Dura", "Ruta 227"],
+  "ciudad": ["Pueblo Hojaverde", "Pueblo Aromaflor", "Pueblo Caelestis", "Ciudad Canal", "Ciudad Pirita", "Ciudad Vetusta", "Ciudad Corazón", "Ciudad Pradera", "Ciudad Marina", "Zona Descanso"],
+  "ruinas": ["Columnas Lanza", "Ruinas Sosiego", "Templo Puntaneva"],
+  "interior": ["Liga Pokémon", "Forja Fuego", "Vieja Mansión"],
+  "dimension": ["Parque Hansa (Espacio Puro)", "Parque Hansa (Espacio Arcano)"]
+ },
+ "paldea": {
+  "area2": ["Área 2 (Sur)"],
+  "campo": ["Área 1 (Sur)", "Área 3 (Sur)", "Área 4 (Sur)", "Área 5 (Sur)", "Área 1 (Oeste)", "Área 2 (Oeste)", "Área 3 (Oeste)", "Área 1 (Este)", "Área 2 (Este)", "Área 1 (Norte)", "Área 3 (Norte)", "Sendero de Cahíz", "Alameda Socarrada", "Base del Escuadrón Caph", "Base del Escuadrón Segin", "Base del Escuadrón Tsih"],
+  "bosque": ["Área 2 (Norte)", "Bosquejada", "Base del Escuadrón Ruchbah"],
+  "montana": ["Área 6 (Sur)", "Área 3 (Este)", "Foso de Paldea"],
+  "nieve": ["Sierra Napada"],
+  "desierto": ["Desierto Rostiz"],
+  "costa": ["Mar Meridional de Paldea", "Mar Occidental de Paldea", "Mar Oriental de Paldea", "Mar Septentrional de Paldea"],
+  "lago": ["Lago Cazola"],
+  "cueva": ["Gruta Caleta", "Sima de Alforno", "Gruta Vestura", "Área Cero"],
+  "ciudad": ["Ciudad Meseta", "Pueblo Cahíz", "Pueblo Ataifor", "Pueblo Pirotín", "Pueblo Hozkailu", "Pueblo Alforno"],
+  "interior": ["Liga Pokémon"]
+ },
+ "noroteo": {
+  "campo": ["Carretera de Noroteo", "Colina Manzanar", "Senda Jarana", "Pradera Glicina", "Campos Prístinos de Noroteo"],
+  "bosque": ["Soto Sempiterno"],
+  "montana": ["Monte Ogro", "Fauces del Ogro", "Desfiladero del Cuerno", "Elíseo Baldío", "Paso del Averno"],
+  "lago": ["Lago Cristalino", "Ribera Confluencia"],
+  "cueva": ["Gruta del Pavor", "Cueva Aguafría"],
+  "ciudad": ["Villa Versui", "Parque de los compatrones"],
+  "interior": ["Centro cultural de Noroteo"]
+ },
+ "arandano": {
+  "campo": ["Área Árida", "Plaza Árida"],
+  "montana": ["Área Escarpada", "Plaza Escarpada"],
+  "nieve": ["Área Polar", "Plaza Polar"],
+  "costa": ["Área Costera", "Plaza Costera"],
+  "cueva": ["Gruta Electrorroca", "Laberinto Lumbre", "Caverna Abisal Cero"],
+  "interior": ["Plaza Cúbica"]
+ },
+ "kalos": {
+  "luminalia": ["Ciudad Luminalia", "Plaza Central", "Plaza Verde", "Plaza Rosa", "Plaza Roja", "Avenida Primavera", "Avenida Verano", "Avenida Otoño", "Avenida Invierno", "Canal Saison", "Canal Affluer", "Paseo Saison", "Bulevar Sur", "Bulevar Norte", "Vía Verde", "Vía Azul", "Vía Rosa", "Vía Roja", "Vía Amarilla", "Parque Embelese", "Rincón Nadená",
+                "Distrito Verde", "Distrito Verde: sector 1", "Distrito Verde: sector 2", "Distrito Verde: sector 3", "Distrito Verde: sector 4", "Distrito Verde: sector 5", "Distrito Verde: sector 6", "Distrito Verde: sector 7", "Distrito Verde: sector 8", "Distrito Verde: sector 9",
+                "Distrito Azul: sector 1", "Distrito Azul: sector 3", "Distrito Azul: sector 4", "Distrito Azul: sector 5", "Distrito Azul: sector 6", "Distrito Azul: sector 7", "Distrito Azul: sector 8", "Distrito Azul: sector 9",
+                "Distrito Rosa: sector 1", "Distrito Rosa: sector 2", "Distrito Rosa: sector 3", "Distrito Rosa: sector 4", "Distrito Rosa: sector 6", "Distrito Rosa: sector 7", "Distrito Rosa: sector 8", "Distrito Rosa: sector 9",
+                "Distrito Rojo: sector 1", "Distrito Rojo: sector 2", "Distrito Rojo: sector 3", "Distrito Rojo: sector 4", "Distrito Rojo: sector 5", "Distrito Rojo: sector 6", "Distrito Rojo: sector 7", "Distrito Rojo: sector 8",
+                "Distrito Amarillo: sector 1", "Distrito Amarillo: sector 2", "Distrito Amarillo: sector 3", "Distrito Amarillo: sector 4", "Distrito Amarillo: sector 5", "Distrito Amarillo: sector 6", "Distrito Amarillo: sector 7", "Distrito Amarillo: sector 8", "Distrito Amarillo: sector 9", "Distrito Amarillo: sector 10", "Distrito Amarillo: sector 11", "Distrito Amarillo: sector 12",
+                "Zona salvaje 1", "Zona salvaje 2", "Zona salvaje 3", "Zona salvaje 4", "Zona salvaje 5", "Zona salvaje 6", "Zona salvaje 7", "Zona salvaje 8", "Zona salvaje 9", "Zona salvaje 10", "Zona salvaje 11", "Zona salvaje 12", "Zona salvaje 13", "Zona salvaje 14", "Zona salvaje 15", "Zona salvaje 16", "Zona salvaje 17", "Zona salvaje 18", "Zona salvaje 19", "Zona salvaje 20"],
+  "interior": ["Escuela Perseida", "Laboratorio Pokémon", "Local vacante", "Laboratorios Lysson", "Alcantarillas", "Buffet de Sushi", "Museo de Arte de Luminalia", "Quastelar S. A."],
+  "dimension": ["Luminalia Dimensional", "Coto Aislado", "Averno Abrasador", "Isla Lunanueva de Pesadilla", "Mar del Albor", "Tierra del Ocaso", "Gran Pilar Celeste"]
+ }
+}

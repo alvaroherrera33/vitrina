@@ -1,9 +1,12 @@
-const VERSION = 'ae7a8e23aa';
+const VERSION = 'edfd821b60';
 const SHELL = `vitrina-${VERSION}`;
 const MEDIA = 'vitrina-media';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'viewer.js', 'pack.js', 'download.js', 'vendor/three.js', 'fonts/nunito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'data/dex.json', 'data/text.json', 'data/facts.json', ...Array.from({ length: 9 }, (_, i) => `data/m${i + 1}.json`),
+  'catch.js', 'scene.js', 'kit.js', 'places.js', 'places-land.js', 'places-wild.js', 'places-water.js', 'places-built.js', 'data/catch.json',
+  ...['ruta4', 'area2', 'luminalia', 'campo', 'bosque', 'pantano', 'montana', 'nieve', 'desierto', 'costa', 'lago', 'cueva', 'volcan', 'ciudad', 'ruinas', 'interior', 'dimension']
+    .map(scene => `img/lugares/${scene}.webp`),
 ];
 const HOSTS = ['wsrv.nl', 'cdn.jsdelivr.net', 'raw.githubusercontent.com'];
 

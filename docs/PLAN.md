@@ -21,6 +21,9 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 - **three.js y no model-viewer**: los modelos vienen sin texturas y hay que montar el material a mano; model-viewer no lo permite.
 - **Animaciones fieles al original, con retoques contados.** Algunas cambian de postura de golpe; `tools/cuts.json` apunta esos fotogramas y el visor los reparte en seis: detrás del corte o, si el número es negativo, delante (alas que se abren desde un tamaño casi nulo).
 - **Registrar una forma registra su especie**; quitarla no la quita. Registrar un shiny registra también el normal; quitar el normal quita el shiny.
+- **La ficha registra de uno en uno** con «Lo tengo» y «Shiny», por la misma regla que el modo edición, con vibración y «Deshacer». Completar una región se celebra.
+- **Ajustes aparte**: copia, recuperación, sin conexión e instalación se abren desde el botón de la cabecera, no desde Progreso.
+- **Sin siluetas ni aspecto de álbum** (propuestos en la auditoría de diseño y descartados): lo que falta se ve en gris, más marcado, y lo shiny con acabado holográfico.
 - **Modo edición: seleccionar y aplicar.** La selección se mantiene al cambiar de filtro y no guarda nada hasta pulsar Lo tengo, Shiny o Quitar. Salir con algo seleccionado permite volver.
 - **Grupos para las tandas** (`groups` en `data/dex.json`): iniciales con sus evoluciones, y legendarios, singulares y bebés según PokeAPI.
 - **Disponibilidad por juego**: donde hay tabla de encuentros se usa, completada con evoluciones y crianza. Donde no la hay se usa la Pokédex regional menos los exclusivos de la otra versión. Es una guía, no una garantía: no distingue eventos caducados.
@@ -35,6 +38,10 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 - **Curiosidades sin WikiDex**: su `robots.txt` no admite recorridos automáticos, así que salen de PokéAPI. Las comparaciones las calcula `tools/facts.py` entre especies, sin contar formas ni megas; la frase de cada Pokémon está en `tools/facts.json` y resume descripciones de la Pokédex distintas de la que ya enseña la ficha.
 - **Deslizar cambia de Pokémon, salvo sobre el modelo 3D**, donde arrastrar lo gira. Las flechas se quedan para pasar con el 3D delante y para lectores de pantalla.
 - **Generaciones plegables**: el estado se recuerda en el móvil; con búsqueda o filtros todo sale desplegado.
+- **Cómo capturarlo, por tipos de lugar y no ruta a ruta** (`scene.js`, `kit.js`, `places*.js`): hay más de 500 lugares y modelar cada uno no es viable. Hay 17 escenarios hechos con geometría propia, sin archivos ajenos, que cambian de aspecto según la región; tres son un sitio concreto (Ruta 4 de Galar, Área 2 de Paldea y las calles de Luminalia). La luz es ambiente, no dice a qué hora sale el Pokémon.
+- **Orden de lo más fácil:** un encuentro seguro va antes que una aparición rara en el cielo (Let's Go), y lo que exige partida guardada de otro juego lo avisa y baja de puesto (`SAVES` en `tools/catch.py`).
+- **Qué cuenta como «hoy»**: juegos de Switch y Switch 2 que se pueden comprar, sin eventos caducados. El orden va de lo más fácil a lo más raro y los juegos marcados como míos salen antes.
+- **La escena se adapta al móvil**: si los fotogramas van lentos, baja la resolución y la cantidad de hierba. En pausa si la app no se ve y quieta con «reducir movimiento».
 
 ## Pasos
 
@@ -47,5 +54,6 @@ Datos, visor 3D, rejilla y edición, juegos, ficha, copia y PWA, pruebas a 412 y
 - La copia se envía como `.txt` porque Android no deja compartir `.json`; el contenido es el mismo y se recupera igual.
 - El paquete instalado no lleva versión: si algún día cambian las imágenes o los modelos, hay que volver a descargarlo a mano.
 - Sin modelo 3D (se ve la imagen y se avisa): 48 megas de Leyendas Pokémon: Z-A y la forma astral de Terapagos.
-- Qué sale en cada juego es aproximado: hasta la 8.ª generación, por capturas más evoluciones y crías; en Diamante Brillante, Perla Reluciente, Leyendas, Escarlata y Púrpura, por la Pokédex regional menos los exclusivos de la otra edición.
+- Qué sale en cada juego es aproximado: hasta la 8.ª generación, por capturas más evoluciones y crías; en Diamante Brillante, Perla Reluciente, Leyendas, Escarlata y Púrpura, por la Pokédex regional menos los exclusivos de la otra edición. No cuenta lo que solo llegó por evento o desde otro disco o juego en los casos de `ALTERING_CAVE`, `FROM_OTHER_PRODUCTS` y los `minus` de `tools/games.py`.
 - Las portadas de GameTDB (Perla, Espada, Escudo y sus pases) no se pueden reducir en el móvil. Si wsrv.nl falla se ve la original, pero no queda guardada.
+- Los logos de los juegos se piden a WikiDex la primera vez; el paquete sin conexión no los lleva y sin red sale el nombre del juego en texto.

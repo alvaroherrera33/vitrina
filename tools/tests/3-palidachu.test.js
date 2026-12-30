@@ -1,8 +1,9 @@
 module.exports = async ({ run, load, is }) => {
-  is('sección propia, la primera', await run(`[...document.querySelectorAll('#grid .region')].slice(0, 2).map(r => [r.dataset.region, r.querySelectorAll('.cell').length])`), [['special', 3], ['1', 151]]);
+  // Antes iba la primera; la auditoría (P1) la manda al final para que Kanto se vea sin desplazar.
+  is('sección propia, la última', await run(`[...document.querySelectorAll('#grid .region')].slice(-2).map(r => [r.dataset.region, r.querySelectorAll('.cell').length])`), [['9', 120], ['special', 3]]);
   is('ficha', await run(`(async () => { cellOf('palidachu').click(); await wait(600); const hidden = s => $(s).hidden || $(s).previousElementSibling?.hidden; return { nombre: $('#info h1').innerText, tipo: $('#types').innerText.trim().toLowerCase(), medidas: [...document.querySelectorAll('#body dd')].map(d => d.innerText),
     donde: $('#where').innerText, sin3d: $('#as [data-as=model]').disabled, sinGrito: $('#cry').hidden, sinShiny: $('#look').hidden && $('#haveShiny').hidden, sinStats: hidden('#stats'), sinCuriosidades: hidden('#facts'), anterior: $('#prev').disabled }; })()`),
-    { nombre: 'Palidachu', tipo: 'eléctrico', medidas: ['0,4 m', '6 kg'], donde: 'Pokémon Pokopia', sin3d: true, sinGrito: true, sinShiny: true, sinStats: true, sinCuriosidades: true, anterior: true });
+    { nombre: 'Palidachu', tipo: 'eléctrico', medidas: ['0,4 m', '6 kg'], donde: 'Pokémon Pokopia', sin3d: true, sinGrito: true, sinShiny: true, sinStats: true, sinCuriosidades: true, anterior: false }); // Al ir al final, detrás de Pecharunt, ya tiene anterior.
   is('flechas a los demás y vuelta', await run(`(async () => { await tap('#next', 400); const a = [$('#info h1').innerText, $('#cry').hidden, $('#stats').previousElementSibling.hidden]; await tap('#prev', 400); const b = $('#info h1').innerText; await tap('#ficha [data-close]', 400); return [...a, b]; })()`), ['Maestro Smeargle', true, true, 'Palidachu']);
   await run(`mark(['palidachu'])`);
   is('se registra sin contar en la Pokédex ni marcar a Pikachu', await run(`[store().own, $('#total').innerText.trim(), $('[data-region=special] h2 span').innerText]`), [['palidachu'], '0 de 1025', '1/3']);

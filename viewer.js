@@ -357,7 +357,7 @@ const clipPath = (folders, key, code) => `${unityFolder(folders, key)}ac/pm${key
 const isPacked = (response, kind) => +response.headers.get('x-kind') === kind;
 const loader = new GLTFLoader();
 
-async function loadModel(gen, key, rare, renderer, signal) {
+export async function loadModel(gen, key, rare, renderer, signal) {
   const { f: folders, v } = await manifest(gen);
   const info = v[key];
   if (!info) throw new Error(`Sin modelo: ${key}`);
@@ -466,11 +466,11 @@ async function loadModel(gen, key, rare, renderer, signal) {
 
 const YAW = .42, FILL = .94, FADE = .3, UP = new Vector3(0, 1, 0);
 
-// Persona de 1,70 m hecha con cápsulas, en metros y con los pies en el suelo.
+// Silueta de 1,70 m en un solo color, que funde sus piezas; en metros y con los pies en el suelo.
 function buildPerson() {
   const material = new ShaderMaterial({
-    vertexShader: 'varying vec3 n; void main() { n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 n; void main() { gl_FragColor = vec4(mix(vec3(.25, .42, .47), vec3(.62, .78, .8), .5 + .5 * dot(normalize(n), vec3(${LIGHT.toArray()}))), 1.); }`,
+    vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'void main() { gl_FragColor = vec4(.30, .45, .50, 1.); }',
   });
   const person = new Group(), up = new Vector3(0, 1, 0);
   const limb = (from, to, radius) => {
@@ -555,6 +555,7 @@ export function createViewer(canvas) {
     const center = box.getCenter(new Vector3()), size = box.getSize(new Vector3());
     const { slope, distance } = lens(), pitch = Math.atan(.16);
     const across = slope * camera.aspect, [sin, cos] = [Math.sin(pitch), Math.cos(pitch)];
+    const room = 1 - 108 / canvas.clientWidth; // Los botones de los lados no tapan el modelo.
     let scale = 1 / (Math.max(size.y, size.x / camera.aspect) || 1);
     // Con perspectiva lo cercano se ve mayor: se ajusta sobre los puntos ya proyectados.
     for (let pass = 0; pass < 5; pass++) {
@@ -566,7 +567,7 @@ export function createViewer(canvas) {
       }
       center.x += (left + right) / 2 * across * distance / scale;
       center.y += (low + high) / 2 * slope * distance / scale / cos;
-      scale *= FILL / Math.max((right - left) / 2, (high - low) / 2, .001);
+      scale *= FILL / Math.max((right - left) / 2 / room, (high - low) / 2, .001);
     }
     return { scale, center: center.applyAxisAngle(UP, yaw) };
   }
