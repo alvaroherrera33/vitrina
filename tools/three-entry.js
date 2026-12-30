@@ -1,0 +1,6 @@
+// Qué partes de three.js 0.171 usa la app. Si falta una, se añade aquí y se vuelve a empaquetar en vendor/three.js.
+// En una carpeta aparte con `npm i three@0.171 esbuild` y este archivo:
+//   npx esbuild three-entry.js --bundle --minify --format=esm --outfile=<app>/vendor/three.js
+export { AddEquation, AdditiveBlending, AlwaysStencilFunc, AnimationClip, AnimationMixer, BackSide, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, ClampToEdgeWrapping, Color, ConeGeometry, CustomBlending, CylinderGeometry, DepthStencilFormat, DepthTexture, DoubleSide, EqualStencilFunc, Euler, FrontSide, Group, HalfFloatType, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, KeepStencilOp, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, LoopOnce, MathUtils, Matrix4, Mesh, MirroredRepeatWrapping, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, Quaternion, QuaternionKeyframeTrack, RepeatWrapping, ReplaceStencilOp, Scene, ShaderMaterial, SphereGeometry, SrcAlphaFactor, TextureLoader, TorusGeometry, UnsignedInt248Type, Vector2, Vector3, Vector4, VectorKeyframeTrack, WebGLRenderer, WebGLRenderTarget } from 'three';
+export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+export { OrbitControls } from 'three/addons/controls/OrbitControls.js';
