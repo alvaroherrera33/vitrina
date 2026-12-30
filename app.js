@@ -581,6 +581,9 @@ $('#nav').addEventListener('click', e => {
   if (tab) travel.then(() => tab === ui.tab ? scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) : openTab(tab));
 });
 document.addEventListener('click', e => { const to = e.target.closest('[data-go]')?.dataset.go; if (to) rewind(() => layers.length, () => go(to)); });
+// El segundo toque de un doble toque caería en lo que acaba de aparecer debajo.
+let landed = -Infinity;
+document.addEventListener('click', e => { if (e.timeStamp - landed < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
 function showInGrid(change) {
   if (ui.tab === 'pokedex') {
     history.replaceState({ ...history.state, left: { ...ui }, y: scrollY }, '');
@@ -589,6 +592,7 @@ function showInGrid(change) {
   clearFilters(change);
   go('pokedex');
   scrollTo(0, 0);
+  landed = performance.now();
 }
 
 // ---------- Juegos ----------
