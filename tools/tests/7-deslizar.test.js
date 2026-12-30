@@ -13,7 +13,7 @@ module.exports = async ({ send, run, load, is }) => {
   await run(`tap('#grid .cell', 600)`);
   await look('image');
   await drag('#info', 140);
-  is('en el primero no hay anterior', await name(), 'Palidachu');
+  is('en el primero no hay anterior', await name(), 'Bulbasaur'); // «Ocasión especial» ya no abre la lista.
   await run(`(async () => { await tap('#ficha [data-close]', 500); cellOf('1').click(); await wait(600); })()`);
   await drag('#info', -140);
   is('a la izquierda, siguiente', await name(), 'Ivysaur');

@@ -46,7 +46,8 @@ module.exports = async ({ send, run, load, is }) => {
   await go('4', 'image'); is('y vuelve a abrir bien', [await name(), await still()], ['Charmander', true]);
   await run(`tap('#look', 300)`); await swipe(240, 540, -120); is('mantiene shiny', [await name(), await run(`$('#look').getAttribute('aria-pressed')`)], ['Charmeleon', 'true']);
   await run(`tap('#ficha [data-close]', 400)`);
-  await go('1025', 'image'); await swipe(240, 540, -120); is('en el último hace tope', [await name(), await still()], ['Pecharunt', true]);
+  // El último es el último especial: «Ocasión especial» va al final de la lista.
+  await go('musgorlax', 'image'); await swipe(240, 540, -120); is('en el último hace tope', [await name(), await still()], ['Musgorlax', true]);
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await go('4', 'image'); await swipe(240, 540, -120); is('con animaciones reducidas', [await name(), await still()], ['Charmeleon', true]); await send('Emulation.setEmulatedMedia', { features: [] });
   await send('Emulation.setCPUThrottlingRate', { rate: 6 });
