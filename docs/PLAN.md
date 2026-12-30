@@ -22,7 +22,8 @@ Los dos repositorios 3D no tienen licencia y el contenido es propiedad de Ninten
 - **Animaciones fieles al original, con retoques contados.** Algunas cambian de postura de golpe; `tools/cuts.json` apunta esos fotogramas y el visor los reparte en seis: detrás del corte o, si el número es negativo, delante (alas que se abren desde un tamaño casi nulo).
 - **Registrar una forma registra su especie**; quitarla no la quita. Registrar un shiny registra también el normal; quitar el normal quita el shiny.
 - **La ficha registra de uno en uno** con «Lo tengo» y «Shiny», por la misma regla que el modo edición, con vibración y «Deshacer». Completar una región se celebra.
-- **Ajustes aparte**: copia, recuperación, sin conexión e instalación se abren desde el botón de la cabecera, no desde Progreso.
+- **Ajustes aparte**: copia, recuperación, sin conexión e instalación se abren desde el botón de la cabecera, no desde Progreso. Cada bloque empieza por su estado, y solo destaca el botón de copiar cuando hay cambios sin copia.
+- **Atrás con el historial del navegador**: cada hoja, ficha o salto entre pestañas es una entrada (`route` y `depth` en `history.state`). Tocar la barra de abajo no las acumula. Recargar conserva la pestaña, no la altura ni los filtros.
 - **Sin siluetas ni aspecto de álbum** (propuestos en la auditoría de diseño y descartados): lo que falta se ve en gris, más marcado, y lo shiny con acabado holográfico.
 - **Modo edición: seleccionar y aplicar.** La selección se mantiene al cambiar de filtro y no guarda nada hasta pulsar Lo tengo, Shiny o Quitar. Salir con algo seleccionado permite volver.
 - **Grupos para las tandas** (`groups` en `data/dex.json`): iniciales con sus evoluciones, y legendarios, singulares y bebés según PokeAPI.
@@ -49,6 +50,7 @@ Datos, visor 3D, rejilla y edición, juegos, ficha, copia y PWA, pruebas a 412 y
 
 ## Límites conocidos
 
+- Con la letra del sistema muy grande y 320 px de ancho, dos botones se salen: falta medirlo en un móvil real.
 - Las imágenes de los tres de Pokopia y su portada no van en el paquete sin conexión: se piden a la red la primera vez y quedan guardadas en el móvil. Los originales de los tres están en `pack/`, que no se publica.
 - Los tres de Pokopia no tienen modelo 3D: el archivo de modelos solo cubre Pokémon HOME (comprobado el 26-12-2026). Se ve la ilustración oficial, con el botón 3D apagado.
 - La copia se envía como `.txt` porque Android no deja compartir `.json`; el contenido es el mismo y se recupera igual.

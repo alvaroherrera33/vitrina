@@ -25,7 +25,7 @@ module.exports = async ({ send, run, load, is }) => {
   is('flechas dentro de un filtro', await run(`(async () => { await tap('#grid .cell', 500); const a = $('#prev').disabled; await tap('#next'); const b = $('#prev').disabled; await tap('#ficha [data-close]', 400); return [a, b]; })()`), [true, false]);
   await run(`tap('[data-drop=section]')`);
 
-  is('la pareja del juego se oculta', await run(`(async () => { await tap('[data-tab=juegos]'); const n = document.querySelectorAll('.game').length; await tap('[data-game=sword] .tick'); return [n, document.querySelectorAll('.game').length, Boolean($('[data-game=shield]'))]; })()`), [45, 43, false]);
+  is('la pareja del juego se oculta al salir de la pestaña, y solo entonces se dice', await run(`(async () => { const seen = () => [document.querySelectorAll('.game').length, $('#juegos').innerText.match(/No se ven .*/)?.[0] ?? '']; await tap('[data-tab=juegos]'); const a = seen(); await tap('[data-game=sword] .tick'); const b = seen(); await tap('[data-tab=progreso]'); await tap('[data-tab=juegos]'); return [...a, ...b, ...seen(), Boolean($('[data-game=shield]'))]; })()`), [45, '', 45, '', 43, 'No se ven 2 ediciones: son pareja de otras que ya tienes.', false]);
   is('hoja de juego, ficha y vuelta', await run(`(async () => { await tap('[data-game=sword] img'); const a = up('#sheet'); await tap('#sheet [data-open]', 400); const b = up('#ficha'); await tap('#ficha [data-close]', 400); const c = up('#sheet'); await tap('#sheet .veil', 400); return [a, b, c, up('#sheet')]; })()`), [true, true, true, false]);
   is('progreso', await run(`(async () => { await tap('[data-tab=progreso]'); return $('.ring.own').innerText.replace(/\\s+/g, ' ').trim(); })()`), '3 de 1025 Tengo');
 
@@ -35,6 +35,7 @@ module.exports = async ({ send, run, load, is }) => {
     await tap('[data-tab=pokedex]'); await mark(['100']); await tap('[data-tab=progreso]');
     const files = new DataTransfer(); files.items.add(new File([text], 'c.json')); $('#file').files = files.files; $('#file').dispatchEvent(new Event('change')); await wait(300); await tap('#restore', 400);
     const now = store(); return ['own', 'shiny', 'games'].every(k => JSON.stringify(now[k]) === JSON.stringify(before[k])); })()`));
+  await run(`tap('[data-tab=pokedex]')`);
   await load();
   is('se conserva al recargar', await total(), '3 de 1025');
   await require('./auditoria')({ send, run, load, is });

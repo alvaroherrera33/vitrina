@@ -206,7 +206,8 @@ export function setupCatch({ entries, formsOf, children, evo, games, gameById, t
       if (!catalog || !current()) return;
       const way = findWay(catalog, key);
       if (!way) {
-        if (!entries.get(key).form) box.innerHTML = '<h2>Cómo capturarlo hoy</h2><p>No se captura en los juegos que se venden hoy: solo llega por eventos o desde otro juego.</p>';
+        const { id, form } = entries.get(key);
+        if (id) box.innerHTML = `<h2>Cómo capturarlo hoy</h2><p>${form ? 'No hay un lugar anotado para esta forma. Debajo tienes los juegos en los que está.' : 'No se captura en los juegos que se venden hoy: solo llega por eventos o desde otro juego.'}</p>`;
         return;
       }
       const spots = pickSpots(catalog, way.options);

@@ -19,7 +19,7 @@ module.exports = async ({ run, load, is, open, sleep }) => {
     const depth = history.state.depth, n = $('#pickCount').innerText; await tap('#pickNone'); await tap('#editing [data-close]'); return [hidden, depth, n, history.state.depth]; })()`), [true, 1, '1 seleccionado', 0]);
   is('abrir una ficha retira ese aviso', await run(`(async () => { await tap('#edit'); await tap(cellOf('7')); await tap('#editing [data-close]'); const a = $('#toast').classList.contains('show'); cellOf('16').click(); await wait(400); const b = $('#toast').classList.contains('show'); await tap('#ficha [data-close]', 400); return [a, b]; })()`), [true, false]);
   is('estado para lector de pantalla', await run(`(async () => { const a = [cellOf('1').ariaLabel, cellOf('2').ariaLabel, cellOf('1').ariaPressed]; await tap('#edit'); await tap(cellOf('2')); const b = [cellOf('1').ariaPressed, cellOf('2').ariaPressed]; await tap('#pickNone'); await tap('#editing [data-close]'); return [...a, ...b, cellOf('1').ariaPressed]; })()`),
-    ['Bulbasaur, lo tengo', 'Ivysaur', null, 'false', 'true', null]);
+    ['1, Bulbasaur, lo tengo', '2, Ivysaur', null, 'false', 'true', null]);
 
   await run(`localStorage['vitrina-vista'] = 'model'`);
   await load();
