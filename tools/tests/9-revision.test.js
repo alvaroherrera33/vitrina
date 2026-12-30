@@ -107,4 +107,9 @@ module.exports = async ({ run, load, is, send, sleep }) => {
 
   await load();
   is('una hoja se abre desde arriba aunque la última se cerrase bajada', await run(`(async () => { const seen = []; for (let i = 0; i < 2; i++) { await tap('#openFilters', 400); seen.push(panel.scrollTop); panel.scrollTop = 200; seen.push(panel.scrollTop > 0); await tap('#sheet .veil', 500); } return seen; })()`.replaceAll('panel.', `$('#sheet .panel').`)), [0, true, 0, true]);
+
+  await start({ own: ['1'], backup: Date.now() });
+  await run(`tap('#nav [data-tab=juegos]', 500)`);
+  await run(`tap('#juegos [data-game]', 500)`);
+  is('un segundo toque en «Ver los que faltan» no cambia de pestaña', await run(`(async () => { const tab = () => document.body.dataset.tab; await tap('[data-see=miss]', 250); await tap('#nav [data-tab=progreso]', 500); const first = tab(); await tap('#nav [data-tab=progreso]', 500); return [first, tab()]; })()`), ['pokedex', 'progreso']);
 };
